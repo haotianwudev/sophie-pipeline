@@ -272,9 +272,11 @@ class SophieAgent:
     def _config(self, thread_id: str | None) -> dict:
         return {"configurable": {"thread_id": self._thread_key(thread_id)}}
 
-    def _invoke_config(self, ctx: SophieContext, thread_id: str | None) -> dict:
+    def _invoke_config(
+        self, ctx: SophieContext, thread_id: str | None, callbacks: list | None = None
+    ) -> dict:
         cfg = self._config(thread_id)
-        cfg["callbacks"] = [UsageCallbackHandler(ctx.run_ctx)]
+        cfg["callbacks"] = [UsageCallbackHandler(ctx.run_ctx), *(callbacks or [])]
         return cfg
 
     def _record(self, ctx: SophieContext, message: str, messages: list[BaseMessage]) -> None:
@@ -306,16 +308,18 @@ class SophieAgent:
         context: SophieContext | None = None,
         thread_id: str | None = None,
         seed_history: list[BaseMessage] | None = None,
+        callbacks: list | None = None,
     ) -> dict:
         """Run one turn. Conversation state for `thread_id` is held by the checkpointer, so only
         the new message is passed in; `seed_history` prepends messages when adopting a history that
-        originated elsewhere (see server.py's AG-UI thread seeding)."""
+        originated elsewhere (see server.py's AG-UI thread seeding). `callbacks` are added alongside the
+        usage handler — the SOPHIE terminal app uses one to show a delegated run's tool calls live."""
         ctx = context or self.default_context
         inputs = [*(seed_history or []), HumanMessage(content=message)]
         result = self.agent.invoke(
             {"messages": inputs},
             context=ctx,
-            config=self._invoke_config(ctx, thread_id),
+            config=self._invoke_config(ctx, thread_id, callbacks),
         )
         messages = result.get("messages", [])
         self._record(ctx, message, messages)
