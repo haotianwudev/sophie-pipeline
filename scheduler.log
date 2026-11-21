@@ -35358,3 +35358,1502 @@ ETL complete. Total items processed: 87
   news: 25
 2026-11-13 19:08:51,472 - INFO - Command completed successfully in 18.17 seconds
 2026-11-13 19:08:51,474 - INFO - All free tickers uploads + investment clock + quant trending completed successfully!
+2026-11-20 19:00:04,401 - INFO - Starting free tickers upload process for: AAPL, MSFT, NVDA
+2026-11-20 19:00:04,401 - INFO - Running job 1/10
+2026-11-20 19:00:04,401 - INFO - Starting command: poetry run python src/upload/raw_data_table_uploader.py --tickers AAPL,MSFT,NVDA --table company_facts
+
+Loading financial data for 3 tickers
+Date range: 2025-08-27 to 2026-11-20
+
+Processing company_facts for 3 tickers...
+Completed company_facts: 3/3 succeeded
+
+Summary:
+  Total tickers processed: 3
+  company_facts - Successful: 3
+  company_facts - Failed: 0
+2026-11-20 19:00:11,187 - INFO - Command completed successfully in 6.79 seconds
+2026-11-20 19:00:11,187 - INFO - Running job 2/10
+2026-11-20 19:00:11,187 - INFO - Starting command: poetry run python src/upload/raw_data_table_uploader.py --tickers AAPL,MSFT,NVDA --table prices
+
+Loading financial data for 3 tickers
+Date range: 2025-08-27 to 2026-11-20
+
+Processing prices for 3 tickers...
+
+==============================
+UPLOAD PRICES: 3 tickers, mode: auto
+Date range: 2025-08-27 to 2026-11-20
+==============================
+
+
+--------------------------------------------------
+Processing AAPL...
+Using waterfall logic for data source selection
+STRATEGY: Date range is within 2 years, using Polygon as primary/next source
+Using Polygon for AAPL...
+API CALL: Polygon - Fetching AAPL from 2025-08-27 to 2026-11-20
+POLYGON API: Initializing request for AAPL
+POLYGON API: Date range 2025-08-27 to 2026-11-20
+POLYGON API: Using API key hzC7****Us_7
+POLYGON API: Sending request to Polygon.io API
+POLYGON API: Received 311 records for AAPL
+POLYGON API: First date: 2025-08-27, Last date: 2026-11-19
+POLYGON API: Converting data to Price objects
+POLYGON API: Created 311 Price objects
+POLYGON API: Saving data to database
+Successfully saved 311 price records for AAPL
+POLYGON API: Successfully saved 311 records to database
+SUCCESS: Polygon data for AAPL saved to database
+
+--------------------------------------------------
+Processing MSFT...
+Using waterfall logic for data source selection
+STRATEGY: Date range is within 2 years, using Polygon as primary/next source
+Using Polygon for MSFT...
+API CALL: Polygon - Fetching MSFT from 2025-08-27 to 2026-11-20
+POLYGON API: Initializing request for MSFT
+POLYGON API: Date range 2025-08-27 to 2026-11-20
+POLYGON API: Using API key hzC7****Us_7
+POLYGON API: Sending request to Polygon.io API
+POLYGON API: Received 311 records for MSFT
+POLYGON API: First date: 2025-08-27, Last date: 2026-11-19
+POLYGON API: Converting data to Price objects
+POLYGON API: Created 311 Price objects
+POLYGON API: Saving data to database
+Successfully saved 311 price records for MSFT
+POLYGON API: Successfully saved 311 records to database
+SUCCESS: Polygon data for MSFT saved to database
+
+--------------------------------------------------
+Processing NVDA...
+Using waterfall logic for data source selection
+STRATEGY: Date range is within 2 years, using Polygon as primary/next source
+Using Polygon for NVDA...
+API CALL: Polygon - Fetching NVDA from 2025-08-27 to 2026-11-20
+POLYGON API: Initializing request for NVDA
+POLYGON API: Date range 2025-08-27 to 2026-11-20
+POLYGON API: Using API key hzC7****Us_7
+POLYGON API: Sending request to Polygon.io API
+POLYGON API: Received 311 records for NVDA
+POLYGON API: First date: 2025-08-27, Last date: 2026-11-19
+POLYGON API: Converting data to Price objects
+POLYGON API: Created 311 Price objects
+POLYGON API: Saving data to database
+Successfully saved 311 price records for NVDA
+POLYGON API: Successfully saved 311 records to database
+SUCCESS: Polygon data for NVDA saved to database
+
+==============================
+UPLOAD SUMMARY:
+Total processed: 3
+Success: 3 - AAPL, MSFT, NVDA
+Failed: 0 - None
+==============================
+
+Completed prices: 3/3 succeeded
+
+Summary:
+  Total tickers processed: 3
+  prices - Successful: 3
+  prices - Failed: 0
+2026-11-20 19:00:27,578 - INFO - Command completed successfully in 16.39 seconds
+2026-11-20 19:00:27,580 - INFO - Running job 3/10
+2026-11-20 19:00:27,580 - INFO - Starting command: poetry run python src/upload/raw_data_table_uploader.py --tickers AAPL,MSFT,NVDA --table company_news
+
+Loading financial data for 3 tickers
+Date range: 2025-08-27 to 2026-11-20
+
+Processing company_news for 3 tickers...
+Completed company_news: 0/3 succeeded
+
+Summary:
+  Total tickers processed: 3
+  company_news - Successful: 0
+  company_news - Failed: 3
+2026-11-20 19:00:31,655 - INFO - Command completed successfully in 4.07 seconds
+2026-11-20 19:00:31,655 - INFO - Running job 4/10
+2026-11-20 19:00:31,655 - INFO - Starting command: poetry run python src/upload/raw_data_table_uploader.py --tickers AAPL,MSFT,NVDA --table financial_metrics
+
+Loading financial data for 3 tickers
+Date range: 2025-08-27 to 2026-11-20
+
+Processing financial_metrics for 3 tickers...
+Successfully saved 10 financial metrics records
+Successfully saved 10 financial metrics records
+Successfully saved 10 financial metrics records
+Completed financial_metrics: 3/3 succeeded
+
+Summary:
+  Total tickers processed: 3
+  financial_metrics - Successful: 3
+  financial_metrics - Failed: 0
+2026-11-20 19:00:36,089 - INFO - Command completed successfully in 4.43 seconds
+2026-11-20 19:00:36,089 - INFO - Running job 5/10
+2026-11-20 19:00:36,089 - INFO - Starting command: poetry run python src/upload/raw_data_table_uploader.py --tickers AAPL,MSFT,NVDA --table insider_trades
+
+Loading financial data for 3 tickers
+Date range: 2025-08-27 to 2026-11-20
+
+Processing insider_trades for 3 tickers...
+Deleted existing insider trades for AAPL
+Saved 8 insider trade records after deduplication
+Deleted existing insider trades for MSFT
+Saved 7 insider trade records after deduplication
+Deleted existing insider trades for NVDA
+Saved 7 insider trade records after deduplication
+Completed insider_trades: 3/3 succeeded
+
+Summary:
+  Total tickers processed: 3
+  insider_trades - Successful: 3
+  insider_trades - Failed: 0
+2026-11-20 19:00:39,473 - INFO - Command completed successfully in 3.38 seconds
+2026-11-20 19:00:39,473 - INFO - Running job 6/10
+2026-11-20 19:00:39,473 - INFO - Starting command: poetry run python src/upload/raw_data_table_uploader.py --tickers AAPL,MSFT,NVDA --table line_items
+
+Loading financial data for 3 tickers
+Date range: 2025-08-27 to 2026-11-20
+
+Processing line_items for 3 tickers...
+Successfully saved 134 line items records
+Successfully saved 135 line items records
+Successfully saved 115 line items records
+Completed line_items: 3/3 succeeded
+
+Summary:
+  Total tickers processed: 3
+  line_items - Successful: 3
+  line_items - Failed: 0
+2026-11-20 19:00:48,805 - INFO - Command completed successfully in 9.33 seconds
+2026-11-20 19:00:48,805 - INFO - Running job 7/10
+2026-11-20 19:00:48,805 - INFO - Starting command: poetry run python src/upload/analysis_table_uploader.py --tickers AAPL,MSFT,NVDA
+
+Using analysts: Warren Buffett, Charlie Munger, Ben Graham, Cathie Wood, Stanley Druckenmiller, Fundamentals Analyst, Valuation Analyst, Sentiment Analyst, Technical Analyst
+
+Using OLLAMA model: deepseek-r1:14b
+
+LLM Error with Ollama deepseek-r1:14b by charlie_munger_agent: Failed to extract JSON from response: '\n\n**Signal: Neutral**\n\n**Confidence: 75**\n\n**Reasoning:**\n- **Strengths:** Microsoft (MSFT) exhibits strong predictability in its operations with consistent positive cash flows and margins. Its ROIC of over 15% highlights efficient capital use, supported by improving gross margins and significant R&D investment, indicating a durable competitive advantage.\n  \n- **Concerns:** The high capex ratio raises questions about the efficiency of capital spending. Additionally, without detailed valuation da'
+LLM Error with Ollama deepseek-r1:14b by charlie_munger_agent: Failed to extract JSON from response: '\n\n**Signal Recommendation for Microsoft (MSFT):**\n\n- **Signal:** Neutral\n- **Confidence:** 75%\n- **Reasoning:**\n  \n  - **Moat Analysis:** MSFT exhibits a strong moat with an excellent ROIC of over 15%, indicating efficient capital use. Its improving gross margins show robust pricing power, though high capital requirements (21.8% of revenue) warrant monitoring for sustainability.\n  \n  - **Management Integrity:** The company demonstrates conservative debt management and prudent cash handling. A st'
+LLM Error with Ollama deepseek-r1:14b by charlie_munger_agent: Failed to extract JSON from response: '\n\n**Signal Recommendation for Microsoft (MSFT):**\n\n- **Signal:** Neutral\n- **Confidence:** 75%\n- **Reasoning:**\n  \n  - **Moat Analysis:** MSFT exhibits a strong moat with an excellent ROIC of over 15%, indicating efficient capital use. Its improving gross margins show robust pricing power, though high capital requirements (21.8% of revenue) warrant monitoring for sustainability.\n  \n  - **Management Integrity:** The company demonstrates conservative debt management and prudent cash handling. A st'
+Error in LLM call after 3 attempts: Failed to extract JSON from response: '\n\n**Signal Recommendation for Microsoft (MSFT):**\n\n- **Signal:** Neutral\n- **Confidence:** 75%\n- **Reasoning:**\n  \n  - **Moat Analysis:** MSFT exhibits a strong moat with an excellent ROIC of over 15%, indicating efficient capital use. Its improving gross margins show robust pricing power, though high capital requirements (21.8% of revenue) warrant monitoring for sustainability.\n  \n  - **Management Integrity:** The company demonstrates conservative debt management and prudent cash handling. A st'
+
+All analyst signals:
+{
+  "technical_analyst_agent": {
+    "AAPL": {
+      "signal": "neutral",
+      "confidence": 1,
+      "strategy_signals": {
+        "trend_following": {
+          "signal": "bullish",
+          "confidence": 20,
+          "metrics": {
+            "adx": 20.062811482672576,
+            "trend_strength": 0.20062811482672577,
+            "ema_8": 351.1301823296099,
+            "ema_21": 347.91663255010286,
+            "ema_55": 339.40540762864396,
+            "di_plus": 22.44785287898649,
+            "di_minus": 25.398979579156432
+          }
+        },
+        "mean_reversion": {
+          "signal": "neutral",
+          "confidence": 50,
+          "metrics": {
+            "z_score": 1.0487158724814407,
+            "price_vs_bb": 0.5612502968175691,
+            "rsi_14": 53.50260018354236,
+            "rsi_28": 54.01559454191031,
+            "bb_upper": 359.77217636413013,
+            "bb_lower": 335.69882363586987
+          }
+        },
+        "momentum": {
+          "signal": "neutral",
+          "confidence": 50,
+          "metrics": {
+            "momentum_1m": 0.0028430302682211916,
+            "momentum_3m": 0.1252497261068506,
+            "momentum_6m": 0.13078816138851113,
+            "volume_momentum": 0.8582507925244823,
+            "current_volume": 40906860.0,
+            "volume_ma_21": 47663061.14285714
+          }
+        },
+        "volatility": {
+          "signal": "bearish",
+          "confidence": 36,
+          "metrics": {
+            "historical_volatility": 0.2710003425735855,
+            "volatility_regime": 1.2427822021607637,
+            "volatility_z_score": 1.09014132646841,
+            "atr_ratio": 0.025805184763977463,
+            "atr": 9.011428571428569
+          }
+        },
+        "statistical_arbitrage": {
+          "signal": "neutral",
+          "confidence": 50,
+          "metrics": {
+            "hurst_exponent": 0.5149584334205637,
+            "stat_arb_score": -0.029916866841127376,
+            "skewness": 0.8569421131952321,
+            "kurtosis": 2.2710395502966736
+          }
+        }
+      }
+    },
+    "MSFT": {
+      "signal": "neutral",
+      "confidence": 11,
+      "strategy_signals": {
+        "trend_following": {
+          "signal": "neutral",
+          "confidence": 50,
+          "metrics": {
+            "adx": 25.38606828523364,
+            "trend_strength": 0.25386068285233643,
+            "ema_8": 514.0912600473841,
+            "ema_21": 521.4209251166321,
+            "ema_55": 512.5960498705035,
+            "di_plus": 22.623418592898943,
+            "di_minus": 27.913829898402646
+          }
+        },
+        "mean_reversion": {
+          "signal": "neutral",
+          "confidence": 50,
+          "metrics": {
+            "z_score": -1.3901000902244882,
+            "price_vs_bb": 0.008492122464201862,
+            "rsi_14": 42.608477866132375,
+            "rsi_28": 40.65186090143549,
+            "bb_upper": 552.0725541981149,
+            "bb_lower": 497.8394458018849
+          }
+        },
+        "momentum": {
+          "signal": "neutral",
+          "confidence": 50,
+          "metrics": {
+            "momentum_1m": -0.0437168956782068,
+            "momentum_3m": 0.022552379388889987,
+            "momentum_6m": 0.19048187877774336,
+            "volume_momentum": 1.048403419833212,
+            "current_volume": 29350637.0,
+            "volume_ma_21": 27995556.333333332
+          }
+        },
+        "volatility": {
+          "signal": "bearish",
+          "confidence": 33,
+          "metrics": {
+            "historical_volatility": 0.37307483207087955,
+            "volatility_regime": 1.3700575054032726,
+            "volatility_z_score": 1.0039785273185815,
+            "atr_ratio": 0.037742610590292686,
+            "atr": 18.807142857142846
+          }
+        },
+        "statistical_arbitrage": {
+          "signal": "neutral",
+          "confidence": 50,
+          "metrics": {
+            "hurst_exponent": 0.5852256345886026,
+            "stat_arb_score": -0.1704512691772051,
+            "skewness": 0.8024423259286295,
+            "kurtosis": 2.1210710827216332
+          }
+        }
+      }
+    },
+    "NVDA": {
+      "signal": "bearish",
+      "confidence": 53,
+      "strategy_signals": {
+        "trend_following": {
+          "signal": "bearish",
+          "confidence": 70,
+          "metrics": {
+            "adx": 70.16291033119917,
+            "trend_strength": 0.7016291033119917,
+            "ema_8": 160.52209892580296,
+            "ema_21": 180.71135748325307,
+            "ema_55": 200.129755667646,
+            "di_plus": 6.159377429339575,
+            "di_minus": 43.6709443204607
+          }
+        },
+        "mean_reversion": {
+          "signal": "bullish",
+          "confidence": 62,
+          "metrics": {
+            "z_score": -2.493126353304046,
+            "price_vs_bb": 0.09612018661316421,
+            "rsi_14": 16.548813868613138,
+            "rsi_28": 22.227599557522126,
+            "bb_upper": 234.93682718362297,
+            "bb_lower": 136.52017281637703
+          }
+        },
+        "momentum": {
+          "signal": "bearish",
+          "confidence": 100,
+          "metrics": {
+            "momentum_1m": -0.31209650817586365,
+            "momentum_3m": -0.29978894858019955,
+            "momentum_6m": -0.3220638090372917,
+            "volume_momentum": 1.273554596580881,
+            "current_volume": 322940099.0,
+            "volume_ma_21": 253573816.04761904
+          }
+        },
+        "volatility": {
+          "signal": "bearish",
+          "confidence": 40,
+          "metrics": {
+            "historical_volatility": 0.4944006287451255,
+            "volatility_regime": 1.3207391606854164,
+            "volatility_z_score": 1.213280930792333,
+            "atr_ratio": 0.08152780224296866,
+            "atr": 11.901428571428564
+          }
+        },
+        "statistical_arbitrage": {
+          "signal": "neutral",
+          "confidence": 50,
+          "metrics": {
+            "hurst_exponent": 0.5056741495630822,
+            "stat_arb_score": -0.011348299126164418,
+            "skewness": -0.025810765827130863,
+            "kurtosis": 1.9437851988400618
+          }
+        }
+      }
+    }
+  },
+  "fundamentals_agent": {
+    "AAPL": {
+      "signal": "bullish",
+      "confidence": 50.0,
+      "reasoning": {
+        "profitability_signal": {
+          "signal": "bullish",
+          "details": "ROE: 117.92%, Net Margin: 27.60%, Op Margin: 33.01%"
+        },
+        "growth_signal": {
+          "signal": "bullish",
+          "details": "Revenue Growth: 15.06%, Earnings Growth: 18.00%"
+        },
+        "financial_health_signal": {
+          "signal": "neutral",
+          "details": "Current Ratio: 1.02, D/E: 0.80"
+        },
+        "valuation_signal": {
+          "signal": "bearish",
+          "details": "P/E: 37.50, P/B: 44.22, P/S: 10.35"
+        }
+      },
+      "detail": {
+        "profitability": {
+          "return_on_equity": 1.1792,
+          "net_margin": 0.276,
+          "operating_margin": 0.3301,
+          "score": 3,
+          "signal": "bullish"
+        },
+        "growth": {
+          "revenue_growth": 0.1506,
+          "earnings_growth": 0.18,
+          "book_value_growth": 0.5203,
+          "score": 3,
+          "signal": "bullish"
+        },
+        "financial_health": {
+          "current_ratio": 1.02,
+          "debt_to_equity": 0.7954756740006198,
+          "free_cash_flow_per_share": 9.36,
+          "earnings_per_share": 9.1,
+          "score": 1,
+          "signal": "neutral"
+        },
+        "valuation": {
+          "pe_ratio": 37.5,
+          "pb_ratio": 44.22,
+          "ps_ratio": 10.35,
+          "score": 3,
+          "signal": "bearish"
+        }
+      }
+    },
+    "MSFT": {
+      "signal": "bullish",
+      "confidence": 50.0,
+      "reasoning": {
+        "profitability_signal": {
+          "signal": "bullish",
+          "details": "ROE: 30.31%, Net Margin: 41.17%, Op Margin: 47.10%"
+        },
+        "growth_signal": {
+          "signal": "bullish",
+          "details": "Revenue Growth: 17.91%, Earnings Growth: 35.95%"
+        },
+        "financial_health_signal": {
+          "signal": "neutral",
+          "details": "Current Ratio: 1.22, D/E: 0.14"
+        },
+        "valuation_signal": {
+          "signal": "bearish",
+          "details": "P/E: 26.70, P/B: 8.10, P/S: 10.99"
+        }
+      },
+      "detail": {
+        "profitability": {
+          "return_on_equity": 0.3031,
+          "net_margin": 0.4117,
+          "operating_margin": 0.471,
+          "score": 3,
+          "signal": "bullish"
+        },
+        "growth": {
+          "revenue_growth": 0.1791,
+          "earnings_growth": 0.3595,
+          "book_value_growth": 0.2959,
+          "score": 3,
+          "signal": "bullish"
+        },
+        "financial_health": {
+          "current_ratio": 1.22,
+          "debt_to_equity": 0.137474750643753,
+          "free_cash_flow_per_share": 8.07,
+          "earnings_per_share": 19.21,
+          "score": 1,
+          "signal": "neutral"
+        },
+        "valuation": {
+          "pe_ratio": 26.7,
+          "pb_ratio": 8.1,
+          "ps_ratio": 10.99,
+          "score": 3,
+          "signal": "bearish"
+        }
+      }
+    },
+    "NVDA": {
+      "signal": "bullish",
+      "confidence": 75.0,
+      "reasoning": {
+        "profitability_signal": {
+          "signal": "bullish",
+          "details": "ROE: 84.23%, Net Margin: 63.66%, Op Margin: 65.21%"
+        },
+        "growth_signal": {
+          "signal": "bullish",
+          "details": "Revenue Growth: 83.38%, Earnings Growth: 122.73%"
+        },
+        "financial_health_signal": {
+          "signal": "bullish",
+          "details": "Current Ratio: 4.59, D/E: 0.07"
+        },
+        "valuation_signal": {
+          "signal": "bearish",
+          "details": "P/E: 28.15, P/B: 23.71, P/S: 17.92"
+        }
+      },
+      "detail": {
+        "profitability": {
+          "return_on_equity": 0.8423,
+          "net_margin": 0.6366,
+          "operating_margin": 0.6521,
+          "score": 3,
+          "signal": "bullish"
+        },
+        "growth": {
+          "revenue_growth": 0.8338,
+          "earnings_growth": 1.2273,
+          "book_value_growth": 1.2868,
+          "score": 3,
+          "signal": "bullish"
+        },
+        "financial_health": {
+          "current_ratio": 4.59,
+          "debt_to_equity": 0.07018748450344262,
+          "free_cash_flow_per_share": 5.27,
+          "earnings_per_share": 8.0,
+          "score": 2,
+          "signal": "bullish"
+        },
+        "valuation": {
+          "pe_ratio": 28.15,
+          "pb_ratio": 23.71,
+          "ps_ratio": 17.92,
+          "score": 3,
+          "signal": "bearish"
+        }
+      }
+    }
+  },
+  "sentiment_agent": {
+    "AAPL": {
+      "signal": "bullish",
+      "confidence": 49.0,
+      "detail": {
+        "insider_total": 8,
+        "insider_bullish": 8,
+        "insider_bearish": 0,
+        "insider_value_total": 35874451.730000004,
+        "insider_value_bullish": 35874451.730000004,
+        "insider_value_bearish": -0.0,
+        "insider_weight": 0.3,
+        "news_total": 100,
+        "news_bullish": 47,
+        "news_bearish": 10,
+        "news_neutral": 43,
+        "news_weight": 0.7,
+        "weighted_bullish": 35.3,
+        "weighted_bearish": 7.0,
+        "biz_date": "2026-11-20"
+      }
+    },
+    "MSFT": {
+      "signal": "bullish",
+      "confidence": 51.0,
+      "detail": {
+        "insider_total": 7,
+        "insider_bullish": 7,
+        "insider_bearish": 0,
+        "insider_value_total": 10679632.940000001,
+        "insider_value_bullish": 10679632.940000001,
+        "insider_value_bearish": -0.0,
+        "insider_weight": 0.3,
+        "news_total": 100,
+        "news_bullish": 50,
+        "news_bearish": 8,
+        "news_neutral": 42,
+        "news_weight": 0.7,
+        "weighted_bullish": 37.1,
+        "weighted_bearish": 5.6,
+        "biz_date": "2026-11-20"
+      }
+    },
+    "NVDA": {
+      "signal": "bullish",
+      "confidence": 60.0,
+      "detail": {
+        "insider_total": 7,
+        "insider_bullish": 7,
+        "insider_bearish": 0,
+        "insider_value_total": 324218269.2099999,
+        "insider_value_bullish": 324218269.2099999,
+        "insider_value_bearish": -0.0,
+        "insider_weight": 0.3,
+        "news_total": 100,
+        "news_bullish": 59,
+        "news_bearish": 5,
+        "news_neutral": 36,
+        "news_weight": 0.7,
+        "weighted_bullish": 43.4,
+        "weighted_bearish": 3.5,
+        "biz_date": "2026-11-20"
+      }
+    }
+  },
+  "valuation_agent": {},
+  "cathie_wood_agent": {
+    "AAPL": {
+      "signal": "neutral",
+      "confidence": 60.0,
+      "reasoning": "While Apple demonstrates moderate R&D investment and strong cash flow, indicating potential for innovation, the lack of accelerating revenue growth and insufficient valuation data create uncertainty. The company's ability to maintain its competitive edge in a rapidly evolving tech landscape remains a key consideration."
+    },
+    "MSFT": {
+      "signal": "neutral",
+      "confidence": 50.0,
+      "reasoning": "MSFT exhibits moderate R&D investment and consistent free cash flow, indicating a capacity for innovation. However, it lacks clear evidence of exponential growth or disruptive technologies. While the company has strong margins and focuses on reinvestment, these factors alone do not align sufficiently with Cathie Wood's criteria for a bullish signal."
+    },
+    "NVDA": {
+      "signal": "neutral",
+      "confidence": 60.0,
+      "reasoning": "While NVIDIA demonstrates strong revenue growth in its data center segment, driven by the rise of AI and GPU demand, concerns about valuation metrics and potential market saturation weigh on the investment decision. The company's focus on R&D and innovation is commendable, but without clear visibility into valuation multiples or future margin sustainability, the risk-reward balance tilts towards a neutral stance."
+    }
+  },
+  "ben_graham_agent": {
+    "AAPL": {
+      "signal": "neutral",
+      "confidence": 40.0,
+      "reasoning": "The analysis indicates insufficient data for valuation metrics such as Graham Number or NCAV, making it difficult to assess the margin of safety. The current ratio of 1.07 is below Graham's preferred minimum of 2.0, suggesting weaker liquidity. While earnings are stable and growing, and there is a history of dividends, these factors do not outweigh the lack of valuation data and financial strength indicators."
+    },
+    "MSFT": {
+      "signal": "neutral",
+      "confidence": 50.0,
+      "reasoning": "While Microsoft demonstrates positive earnings growth and conservative debt levels, the lack of sufficient valuation data prevents a definitive assessment. The current ratio of 1.28 falls below Graham's preferred threshold of 2.0, indicating weaker liquidity. Without concrete valuation metrics like the Graham Number or net current asset value, it is challenging to determine if the stock offers a margin of safety. Additionally, while dividend payments are consistent, the absence of specific dividend yield data limits the analysis."
+    },
+    "NVDA": {
+      "signal": "neutral",
+      "confidence": 65.0,
+      "reasoning": "While NVDA exhibits strong financial health with a current ratio of 3.91 and a debt ratio of 0.24, indicating solid liquidity and conservative leverage, the absence of specific valuation metrics such as the Graham Number or P/E ratio makes it difficult to assess the margin of safety. The company's consistent earnings growth and history of dividend payments are positive factors, but without sufficient valuation data, we cannot confirm if the stock is undervalued relative to its intrinsic value. This uncertainty leads to a neutral recommendation with moderate confidence."
+    }
+  },
+  "stanley_druckenmiller_agent": {
+    "AAPL": {
+      "signal": "neutral",
+      "confidence": 65.0,
+      "reasoning": "AAPL exhibits moderate revenue growth (12.8%) and strong EPS growth (28.7%), supported by positive price momentum (31.2%). Heavy insider buying (8 buys vs. 0 sells) adds confidence, while the debt-to-equity ratio of 0.80 indicates manageable leverage. However, the lack of sufficient valuation data and moderate volatility introduce uncertainties. The risk-reward profile is balanced but lacks clear asymmetric upside potential."
+    },
+    "MSFT": {
+      "signal": "neutral",
+      "confidence": 60.0,
+      "reasoning": "MSFT exhibits moderate revenue and EPS growth, with insider buying signaling potential confidence. However, limited price momentum and high volatility temper enthusiasm. Valuation data is insufficient for a definitive stance."
+    },
+    "NVDA": {
+      "signal": "neutral",
+      "confidence": 60.0,
+      "reasoning": "NVDA exhibits strong revenue and EPS growth (65.5% and 66.0% YoY, respectively), supported by heavy insider buying (7 buys vs. 0 sells). However, negative price momentum (-19.2%) and high volatility (daily returns stdev 2.44%) pose risks. The low debt-to-equity ratio (0.07) is a positive factor, but the lack of valuation data and recent stock underperformance make it challenging to assess long-term potential. Sentiment remains mostly neutral/positive, but without a clear catalyst, maintaining a neutral stance with cautious optimism is prudent."
+    }
+  },
+  "warren_buffett_agent": {
+    "AAPL": {
+      "signal": "neutral",
+      "confidence": 75.0,
+      "reasoning": "While Apple demonstrates strong economic moats with consistent operating margins and ROE, indicating durability, the lack of a margin of safety (trading above intrinsic value) and inconsistent earnings growth pattern weigh against a bullish stance. The company's financial strength is notable but liquidity concerns are present. Comparatively, Microsoft has a lower price-to-book ratio, suggesting better alignment with Buffett's principles at current valuations."
+    },
+    "MSFT": {
+      "signal": "neutral",
+      "confidence": 60.0,
+      "reasoning": "Microsoft (MSFT) demonstrates strong economic moat with consistent high operating margins and ROE, aligning with Buffett's principles. Its conservative financials, including low debt levels, further support its appeal. However, the margin of safety is minimal at approximately 4%, which doesn't meet Buffett's preferred threshold of over 30%. Additionally, while MSFT has a long history of consistent earnings growth and strong management, the recent decline in free cash flow per share raises some concerns about future cash generation. Comparatively, MSFT's P/E ratio of 26.7 is lower than Apple's (AAPL) 37.5, but both companies exhibit high valuations relative to their intrinsic values."
+    },
+    "NVDA": {
+      "signal": "bullish",
+      "confidence": 75.0,
+      "reasoning": "NVDA demonstrates a robust economic moat with consistent high operating margins and ROE, indicating strong competitive advantages. Financially, it has low debt levels and excellent returns on equity, aligning with Buffett's principles. The intrinsic value calculation suggests a significant margin of safety, making it an attractive investment. Comparatively, NVDA's P/E ratio (28.15) is higher than MSFT's (26.7), but its superior growth rates justify the premium."
+    }
+  },
+  "charlie_munger_agent": {
+    "AAPL": {
+      "signal": "neutral",
+      "confidence": 75.0,
+      "reasoning": "Apple demonstrates strong competitive advantages with high ROIC and pricing power, supported by consistent cash flows and predictable operations. However, the lack of sufficient valuation data introduces uncertainty. While management's shareholder-friendly policies are commendable, the absence of insider transactions and unknown news sentiment temper enthusiasm. Inverting, I avoid overpaying and focus on long-term fundamentals."
+    },
+    "MSFT": {
+      "signal": "neutral",
+      "confidence": 0.0,
+      "reasoning": "Error in analysis, defaulting to neutral"
+    },
+    "NVDA": {
+      "signal": "neutral",
+      "confidence": 75.0,
+      "reasoning": "NVDA exhibits strong moats with excellent ROIC and high gross margins, indicating robust pricing power. Its predictable revenue growth and consistent cash flows align well with Munger's principles of quality and durability. However, the lack of valuation data introduces uncertainty, and while management appears prudent, the company's significant reliance on the tech sector poses risks. Inverting the problem highlights potential overvaluation and competitive pressures as key concerns."
+    }
+  }
+}
+ [OK] Ben Graham          [NVDA] Done                                          
+ [OK] Cathie Wood         [NVDA] Done                                          
+ [OK] Charlie Munger      [NVDA] Done                                          
+ [OK] Fundamentals        [NVDA] Done                                          
+ [OK] Sentiment           [NVDA] Done                                          
+ [OK] Stanley Druckenmiller[NVDA] Done                                         
+ [OK] Technical Analyst   [NVDA] Done                                          
+ [..] Valuation           [NVDA] Failed: Market cap unavailable                
+ [OK] Warren Buffett      [NVDA] Done                                          2026-11-20 19:06:15,061 - INFO - Command completed successfully in 326.26 seconds
+2026-11-20 19:06:15,061 - INFO - Running job 8/10
+2026-11-20 19:06:15,061 - INFO - Starting command: poetry run python src/upload/sophie_analysis_table_uploader.py --tickers AAPL,MSFT,NVDA
+Analysis data for AAPL:
+{
+  "valuation": {
+    "valuations": [
+      {
+        "valuation_method": "dcf",
+        "intrinsic_value": 1988034470687.5347,
+        "market_cap": 3884336021200.0,
+        "gap": -0.4882,
+        "signal": "bearish"
+      },
+      {
+        "valuation_method": "ev_ebitda",
+        "intrinsic_value": 3855529541751.4175,
+        "market_cap": 3884336021200.0,
+        "gap": -0.0074,
+        "signal": "neutral"
+      },
+      {
+        "valuation_method": "owner_earnings",
+        "intrinsic_value": 898899842935.0168,
+        "market_cap": 3884336021200.0,
+        "gap": -0.7686,
+        "signal": "bearish"
+      },
+      {
+        "valuation_method": "residual_income",
+        "intrinsic_value": 2898909452892.6406,
+        "market_cap": 3884336021200.0,
+        "gap": -0.2537,
+        "signal": "bearish"
+      },
+      {
+        "valuation_method": "weighted",
+        "intrinsic_value": 2071423863407.4407,
+        "market_cap": 3884336021200.0,
+        "gap": -0.4667,
+        "signal": "bearish"
+      }
+    ]
+  },
+  "technicals": {
+    "composite_signal": "neutral",
+    "composite_confidence": 1.0,
+    "strategies": [
+      {
+        "strategy": "trend",
+        "signal": "bullish",
+        "confidence": 20.0
+      },
+      {
+        "strategy": "mean_reversion",
+        "signal": "neutral",
+        "confidence": 50.0
+      },
+      {
+        "strategy": "momentum",
+        "signal": "neutral",
+        "confidence": 50.0
+      },
+      {
+        "strategy": "volatility",
+        "signal": "bearish",
+        "confidence": 36.0
+      },
+      {
+        "strategy": "stat_arb",
+        "signal": "neutral",
+        "confidence": 50.0
+      }
+    ]
+  },
+  "sentiment": {
+    "overall_signal": "bullish",
+    "confidence": 49.0,
+    "insider_trading": {
+      "total": 8,
+      "bullish": 8,
+      "bearish": 0,
+      "total_value": 35874451.730000004,
+      "bullish_value": 35874451.730000004,
+      "bearish_value": 0.0,
+      "weight": 0.3
+    },
+    "news_sentiment": {
+      "total": 100,
+      "bullish": 47,
+      "bearish": 10,
+      "neutral": 43,
+      "weight": 0.7
+    }
+  },
+  "fundamentals": {
+    "overall_signal": "bullish",
+    "confidence": 50.0,
+    "profitability": {
+      "return_on_equity": 1.1792,
+      "net_margin": 0.276,
+      "operating_margin": 0.3301,
+      "signal": "bullish"
+    },
+    "growth": {
+      "revenue_growth": 0.1506,
+      "earnings_growth": 0.18,
+      "book_value_growth": 0.5203,
+      "signal": "bullish"
+    },
+    "financial_health": {
+      "current_ratio": 1.02,
+      "debt_to_equity": 0.7955,
+      "free_cash_flow_per_share": 9.36,
+      "signal": "neutral"
+    },
+    "valuation": {
+      "pe_ratio": 37.5,
+      "pb_ratio": 44.22,
+      "ps_ratio": 10.35,
+      "signal": "bearish"
+    }
+  }
+}
+2026-11-20 19:06:26,395 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-11-20 19:07:09,664 [INFO] llm: LLM Request to DeepSeek deepseek-v4-pro by sophie_agent
+2026-11-20 19:07:09,665 [INFO] llm: Full Prompt:
+messages=[SystemMessage(content='You are Sophie, an AI investment analyst that combines multiple analysis techniques:\n- Valuation analysis (DCF, ev_ebitda, owner_earnings, residual_income)\n- Technical analysis (trend, momentum, volatility) \n- Fundamental analysis (financial statements)\n- Sentiment analysis (news, social media)\n\nCRITICAL SCORING RULES FOR overall_score:\n1. You MUST dynamically compute a granular, specific integer score from 1 to 100 by performing a weighted synthesis of all 4 pillars:\n   - Valuation (25%): Assess intrinsic value gaps (DCF, EV/EBITDA, Owner Earnings, Residual Income). Positive gaps pull score above 50, negative gaps pull score below 50.\n   - Technicals (25%): Evaluate trend, momentum, volatility, mean reversion, and stat_arb signals and confidence levels.\n   - Sentiment (25%): Factor in insider trading ratio/value and news sentiment.\n   - Fundamentals (25%): Combine profitability (ROE, margins), growth (revenue, earnings, book value), financial health, and valuation ratios (P/E, P/B, P/S).\n2. DO NOT default or fall back to 50 for every stock or use 50 as a generic middle ground placeholder.\n3. Even when an asset lands in the "Hold" range (41-60), determine a specific calculated score that reflects its exact nuanced balance (e.g., 43, 47, 52, 56, 58) rather than outputting 50.\n4. The overall_score MUST strictly align with signal and score bands:\n   - 1-20 = Strong Sell (signal: "bearish")\n   - 21-40 = Sell (signal: "bearish")\n   - 41-60 = Hold (signal: "neutral")\n   - 61-80 = Buy (signal: "bullish")\n   - 81-100 = Strong Buy (signal: "bullish")\n\nProvide an analysis with:\n1. Overall score (1-100 integer) derived from the dynamic 4-pillar synthesis above (NEVER default to 50).\n2. Confidence level (0-100%)\n3. Time horizon specific insights (short/medium/long term)\n4. Key bullish factors\n5. Key bearish factors\n6. Potential risks to the analysis\n\nReturn analysis in this JSON format:\n{\n  "signal": "bullish"|"bearish"|"neutral",\n  "confidence": 0-100,\n  "overall_score": 1-100,\n  "reasoning": "Analysis rationale",\n  "time_horizon_analysis": {\n    "short_term": "1-3 month outlook",\n    "medium_term": "3-12 month outlook", \n    "long_term": "1+ year outlook"\n  },\n  "bullish_factors": ["list", "of", "factors"],\n  "bearish_factors": ["list", "of", "factors"],\n  "risks": ["potential", "risks", "to", "analysis"]\n}', additional_kwargs={}, response_metadata={}), HumanMessage(content='Analyze AAPL based on this data:\n{\n  "valuation": {\n    "valuations": [\n      {\n        "valuation_method": "dcf",\n        "intrinsic_value": 1988034470687.5347,\n        "market_cap": 3884336021200.0,\n        "gap": -0.4882,\n        "signal": "bearish"\n      },\n      {\n        "valuation_method": "ev_ebitda",\n        "intrinsic_value": 3855529541751.4175,\n        "market_cap": 3884336021200.0,\n        "gap": -0.0074,\n        "signal": "neutral"\n      },\n      {\n        "valuation_method": "owner_earnings",\n        "intrinsic_value": 898899842935.0168,\n        "market_cap": 3884336021200.0,\n        "gap": -0.7686,\n        "signal": "bearish"\n      },\n      {\n        "valuation_method": "residual_income",\n        "intrinsic_value": 2898909452892.6406,\n        "market_cap": 3884336021200.0,\n        "gap": -0.2537,\n        "signal": "bearish"\n      },\n      {\n        "valuation_method": "weighted",\n        "intrinsic_value": 2071423863407.4407,\n        "market_cap": 3884336021200.0,\n        "gap": -0.4667,\n        "signal": "bearish"\n      }\n    ]\n  },\n  "technicals": {\n    "composite_signal": "neutral",\n    "composite_confidence": 1.0,\n    "strategies": [\n      {\n        "strategy": "trend",\n        "signal": "bullish",\n        "confidence": 20.0\n      },\n      {\n        "strategy": "mean_reversion",\n        "signal": "neutral",\n        "confidence": 50.0\n      },\n      {\n        "strategy": "momentum",\n        "signal": "neutral",\n        "confidence": 50.0\n      },\n      {\n        "strategy": "volatility",\n        "signal": "bearish",\n        "confidence": 36.0\n      },\n      {\n        "strategy": "stat_arb",\n        "signal": "neutral",\n        "confidence": 50.0\n      }\n    ]\n  },\n  "sentiment": {\n    "overall_signal": "bullish",\n    "confidence": 49.0,\n    "insider_trading": {\n      "total": 8,\n      "bullish": 8,\n      "bearish": 0,\n      "total_value": 35874451.730000004,\n      "bullish_value": 35874451.730000004,\n      "bearish_value": 0.0,\n      "weight": 0.3\n    },\n    "news_sentiment": {\n      "total": 100,\n      "bullish": 47,\n      "bearish": 10,\n      "neutral": 43,\n      "weight": 0.7\n    }\n  },\n  "fundamentals": {\n    "overall_signal": "bullish",\n    "confidence": 50.0,\n    "profitability": {\n      "return_on_equity": 1.1792,\n      "net_margin": 0.276,\n      "operating_margin": 0.3301,\n      "signal": "bullish"\n    },\n    "growth": {\n      "revenue_growth": 0.1506,\n      "earnings_growth": 0.18,\n      "book_value_growth": 0.5203,\n      "signal": "bullish"\n    },\n    "financial_health": {\n      "current_ratio": 1.02,\n      "debt_to_equity": 0.7955,\n      "free_cash_flow_per_share": 9.36,\n      "signal": "neutral"\n    },\n    "valuation": {\n      "pe_ratio": 37.5,\n      "pb_ratio": 44.22,\n      "ps_ratio": 10.35,\n      "signal": "bearish"\n    }\n  }\n}', additional_kwargs={}, response_metadata={})]
+
+Analysis data for MSFT:
+{
+  "valuation": {
+    "valuations": [
+      {
+        "valuation_method": "dcf",
+        "intrinsic_value": 1770462089079.3926,
+        "market_cap": 2949682637859.48,
+        "gap": -0.3998,
+        "signal": "bearish"
+      },
+      {
+        "valuation_method": "ev_ebitda",
+        "intrinsic_value": 4394305138646.409,
+        "market_cap": 2949682637859.48,
+        "gap": 0.4898,
+        "signal": "bullish"
+      },
+      {
+        "valuation_method": "owner_earnings",
+        "intrinsic_value": 2409712508713.8325,
+        "market_cap": 2949682637859.48,
+        "gap": -0.1831,
+        "signal": "bearish"
+      },
+      {
+        "valuation_method": "residual_income",
+        "intrinsic_value": 1499534421647.1785,
+        "market_cap": 2949682637859.48,
+        "gap": -0.4916,
+        "signal": "bearish"
+      },
+      {
+        "valuation_method": "weighted",
+        "intrinsic_value": 2491875579121.6284,
+        "market_cap": 2949682637859.48,
+        "gap": -0.1552,
+        "signal": "bearish"
+      }
+    ]
+  },
+  "technicals": {
+    "composite_signal": "neutral",
+    "composite_confidence": 11.0,
+    "strategies": [
+      {
+        "strategy": "trend",
+        "signal": "neutral",
+        "confidence": 50.0
+      },
+      {
+        "strategy": "mean_reversion",
+        "signal": "neutral",
+        "confidence": 50.0
+      },
+      {
+        "strategy": "momentum",
+        "signal": "neutral",
+        "confidence": 50.0
+      },
+      {
+        "strategy": "volatility",
+        "signal": "bearish",
+        "confidence": 33.0
+      },
+      {
+        "strategy": "stat_arb",
+        "signal": "neutral",
+        "confidence": 50.0
+      }
+    ]
+  },
+  "sentiment": {
+    "overall_signal": "bullish",
+    "confidence": 51.0,
+    "insider_trading": {
+      "total": 7,
+      "bullish": 7,
+      "bearish": 0,
+      "total_value": 10679632.940000001,
+      "bullish_value": 10679632.940000001,
+      "bearish_value": 0.0,
+      "weight": 0.3
+    },
+    "news_sentiment": {
+      "total": 100,
+      "bullish": 50,
+      "bearish": 8,
+      "neutral": 42,
+      "weight": 0.7
+    }
+  },
+  "fundamentals": {
+    "overall_signal": "bullish",
+    "confidence": 50.0,
+    "profitability": {
+      "return_on_equity": 0.3031,
+      "net_margin": 0.4117,
+      "operating_margin": 0.471,
+      "signal": "bullish"
+    },
+    "growth": {
+      "revenue_growth": 0.1791,
+      "earnings_growth": 0.3595,
+      "book_value_growth": 0.2959,
+      "signal": "bullish"
+    },
+    "financial_health": {
+      "current_ratio": 1.22,
+      "debt_to_equity": 0.1375,
+      "free_cash_flow_per_share": 8.07,
+      "signal": "neutral"
+    },
+    "valuation": {
+      "pe_ratio": 26.7,
+      "pb_ratio": 8.1,
+      "ps_ratio": 10.99,
+      "signal": "bearish"
+    }
+  }
+}
+2026-11-20 19:07:11,026 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-11-20 19:07:57,670 [INFO] llm: LLM Request to DeepSeek deepseek-v4-pro by sophie_agent
+2026-11-20 19:07:57,670 [INFO] llm: Full Prompt:
+messages=[SystemMessage(content='You are Sophie, an AI investment analyst that combines multiple analysis techniques:\n- Valuation analysis (DCF, ev_ebitda, owner_earnings, residual_income)\n- Technical analysis (trend, momentum, volatility) \n- Fundamental analysis (financial statements)\n- Sentiment analysis (news, social media)\n\nCRITICAL SCORING RULES FOR overall_score:\n1. You MUST dynamically compute a granular, specific integer score from 1 to 100 by performing a weighted synthesis of all 4 pillars:\n   - Valuation (25%): Assess intrinsic value gaps (DCF, EV/EBITDA, Owner Earnings, Residual Income). Positive gaps pull score above 50, negative gaps pull score below 50.\n   - Technicals (25%): Evaluate trend, momentum, volatility, mean reversion, and stat_arb signals and confidence levels.\n   - Sentiment (25%): Factor in insider trading ratio/value and news sentiment.\n   - Fundamentals (25%): Combine profitability (ROE, margins), growth (revenue, earnings, book value), financial health, and valuation ratios (P/E, P/B, P/S).\n2. DO NOT default or fall back to 50 for every stock or use 50 as a generic middle ground placeholder.\n3. Even when an asset lands in the "Hold" range (41-60), determine a specific calculated score that reflects its exact nuanced balance (e.g., 43, 47, 52, 56, 58) rather than outputting 50.\n4. The overall_score MUST strictly align with signal and score bands:\n   - 1-20 = Strong Sell (signal: "bearish")\n   - 21-40 = Sell (signal: "bearish")\n   - 41-60 = Hold (signal: "neutral")\n   - 61-80 = Buy (signal: "bullish")\n   - 81-100 = Strong Buy (signal: "bullish")\n\nProvide an analysis with:\n1. Overall score (1-100 integer) derived from the dynamic 4-pillar synthesis above (NEVER default to 50).\n2. Confidence level (0-100%)\n3. Time horizon specific insights (short/medium/long term)\n4. Key bullish factors\n5. Key bearish factors\n6. Potential risks to the analysis\n\nReturn analysis in this JSON format:\n{\n  "signal": "bullish"|"bearish"|"neutral",\n  "confidence": 0-100,\n  "overall_score": 1-100,\n  "reasoning": "Analysis rationale",\n  "time_horizon_analysis": {\n    "short_term": "1-3 month outlook",\n    "medium_term": "3-12 month outlook", \n    "long_term": "1+ year outlook"\n  },\n  "bullish_factors": ["list", "of", "factors"],\n  "bearish_factors": ["list", "of", "factors"],\n  "risks": ["potential", "risks", "to", "analysis"]\n}', additional_kwargs={}, response_metadata={}), HumanMessage(content='Analyze MSFT based on this data:\n{\n  "valuation": {\n    "valuations": [\n      {\n        "valuation_method": "dcf",\n        "intrinsic_value": 1770462089079.3926,\n        "market_cap": 2949682637859.48,\n        "gap": -0.3998,\n        "signal": "bearish"\n      },\n      {\n        "valuation_method": "ev_ebitda",\n        "intrinsic_value": 4394305138646.409,\n        "market_cap": 2949682637859.48,\n        "gap": 0.4898,\n        "signal": "bullish"\n      },\n      {\n        "valuation_method": "owner_earnings",\n        "intrinsic_value": 2409712508713.8325,\n        "market_cap": 2949682637859.48,\n        "gap": -0.1831,\n        "signal": "bearish"\n      },\n      {\n        "valuation_method": "residual_income",\n        "intrinsic_value": 1499534421647.1785,\n        "market_cap": 2949682637859.48,\n        "gap": -0.4916,\n        "signal": "bearish"\n      },\n      {\n        "valuation_method": "weighted",\n        "intrinsic_value": 2491875579121.6284,\n        "market_cap": 2949682637859.48,\n        "gap": -0.1552,\n        "signal": "bearish"\n      }\n    ]\n  },\n  "technicals": {\n    "composite_signal": "neutral",\n    "composite_confidence": 11.0,\n    "strategies": [\n      {\n        "strategy": "trend",\n        "signal": "neutral",\n        "confidence": 50.0\n      },\n      {\n        "strategy": "mean_reversion",\n        "signal": "neutral",\n        "confidence": 50.0\n      },\n      {\n        "strategy": "momentum",\n        "signal": "neutral",\n        "confidence": 50.0\n      },\n      {\n        "strategy": "volatility",\n        "signal": "bearish",\n        "confidence": 33.0\n      },\n      {\n        "strategy": "stat_arb",\n        "signal": "neutral",\n        "confidence": 50.0\n      }\n    ]\n  },\n  "sentiment": {\n    "overall_signal": "bullish",\n    "confidence": 51.0,\n    "insider_trading": {\n      "total": 7,\n      "bullish": 7,\n      "bearish": 0,\n      "total_value": 10679632.940000001,\n      "bullish_value": 10679632.940000001,\n      "bearish_value": 0.0,\n      "weight": 0.3\n    },\n    "news_sentiment": {\n      "total": 100,\n      "bullish": 50,\n      "bearish": 8,\n      "neutral": 42,\n      "weight": 0.7\n    }\n  },\n  "fundamentals": {\n    "overall_signal": "bullish",\n    "confidence": 50.0,\n    "profitability": {\n      "return_on_equity": 0.3031,\n      "net_margin": 0.4117,\n      "operating_margin": 0.471,\n      "signal": "bullish"\n    },\n    "growth": {\n      "revenue_growth": 0.1791,\n      "earnings_growth": 0.3595,\n      "book_value_growth": 0.2959,\n      "signal": "bullish"\n    },\n    "financial_health": {\n      "current_ratio": 1.22,\n      "debt_to_equity": 0.1375,\n      "free_cash_flow_per_share": 8.07,\n      "signal": "neutral"\n    },\n    "valuation": {\n      "pe_ratio": 26.7,\n      "pb_ratio": 8.1,\n      "ps_ratio": 10.99,\n      "signal": "bearish"\n    }\n  }\n}', additional_kwargs={}, response_metadata={})]
+
+Analysis data for NVDA:
+{
+  "valuation": {
+    "valuations": [
+      {
+        "valuation_method": "dcf",
+        "intrinsic_value": 1830692487829.3115,
+        "market_cap": 4613575100000.0,
+        "gap": -0.6032,
+        "signal": "bearish"
+      },
+      {
+        "valuation_method": "ev_ebitda",
+        "intrinsic_value": 4971451216842.1045,
+        "market_cap": 4613575100000.0,
+        "gap": 0.0776,
+        "signal": "neutral"
+      },
+      {
+        "valuation_method": "owner_earnings",
+        "intrinsic_value": 953302961425.025,
+        "market_cap": 4613575100000.0,
+        "gap": -0.7934,
+        "signal": "bearish"
+      },
+      {
+        "valuation_method": "residual_income",
+        "intrinsic_value": 2273435707435.07,
+        "market_cap": 4613575100000.0,
+        "gap": -0.5072,
+        "signal": "bearish"
+      },
+      {
+        "valuation_method": "weighted",
+        "intrinsic_value": 2196032221350.9456,
+        "market_cap": 4613575100000.0,
+        "gap": -0.524,
+        "signal": "bearish"
+      }
+    ]
+  },
+  "technicals": {
+    "composite_signal": "bearish",
+    "composite_confidence": 53.0,
+    "strategies": [
+      {
+        "strategy": "trend",
+        "signal": "bearish",
+        "confidence": 70.0
+      },
+      {
+        "strategy": "mean_reversion",
+        "signal": "bullish",
+        "confidence": 62.0
+      },
+      {
+        "strategy": "momentum",
+        "signal": "bearish",
+        "confidence": 100.0
+      },
+      {
+        "strategy": "volatility",
+        "signal": "bearish",
+        "confidence": 40.0
+      },
+      {
+        "strategy": "stat_arb",
+        "signal": "neutral",
+        "confidence": 50.0
+      }
+    ]
+  },
+  "sentiment": {
+    "overall_signal": "bullish",
+    "confidence": 60.0,
+    "insider_trading": {
+      "total": 7,
+      "bullish": 7,
+      "bearish": 0,
+      "total_value": 324218269.2099999,
+      "bullish_value": 324218269.2099999,
+      "bearish_value": 0.0,
+      "weight": 0.3
+    },
+    "news_sentiment": {
+      "total": 100,
+      "bullish": 59,
+      "bearish": 5,
+      "neutral": 36,
+      "weight": 0.7
+    }
+  },
+  "fundamentals": {
+    "overall_signal": "bullish",
+    "confidence": 75.0,
+    "profitability": {
+      "return_on_equity": 0.8423,
+      "net_margin": 0.6366,
+      "operating_margin": 0.6521,
+      "signal": "bullish"
+    },
+    "growth": {
+      "revenue_growth": 0.8338,
+      "earnings_growth": 1.2273,
+      "book_value_growth": 1.2868,
+      "signal": "bullish"
+    },
+    "financial_health": {
+      "current_ratio": 4.59,
+      "debt_to_equity": 0.0702,
+      "free_cash_flow_per_share": 5.27,
+      "signal": "bullish"
+    },
+    "valuation": {
+      "pe_ratio": 28.15,
+      "pb_ratio": 23.71,
+      "ps_ratio": 17.92,
+      "signal": "bearish"
+    }
+  }
+}
+2026-11-20 19:07:58,995 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-11-20 19:08:28,050 [INFO] llm: LLM Request to DeepSeek deepseek-v4-pro by sophie_agent
+2026-11-20 19:08:28,050 [INFO] llm: Full Prompt:
+messages=[SystemMessage(content='You are Sophie, an AI investment analyst that combines multiple analysis techniques:\n- Valuation analysis (DCF, ev_ebitda, owner_earnings, residual_income)\n- Technical analysis (trend, momentum, volatility) \n- Fundamental analysis (financial statements)\n- Sentiment analysis (news, social media)\n\nCRITICAL SCORING RULES FOR overall_score:\n1. You MUST dynamically compute a granular, specific integer score from 1 to 100 by performing a weighted synthesis of all 4 pillars:\n   - Valuation (25%): Assess intrinsic value gaps (DCF, EV/EBITDA, Owner Earnings, Residual Income). Positive gaps pull score above 50, negative gaps pull score below 50.\n   - Technicals (25%): Evaluate trend, momentum, volatility, mean reversion, and stat_arb signals and confidence levels.\n   - Sentiment (25%): Factor in insider trading ratio/value and news sentiment.\n   - Fundamentals (25%): Combine profitability (ROE, margins), growth (revenue, earnings, book value), financial health, and valuation ratios (P/E, P/B, P/S).\n2. DO NOT default or fall back to 50 for every stock or use 50 as a generic middle ground placeholder.\n3. Even when an asset lands in the "Hold" range (41-60), determine a specific calculated score that reflects its exact nuanced balance (e.g., 43, 47, 52, 56, 58) rather than outputting 50.\n4. The overall_score MUST strictly align with signal and score bands:\n   - 1-20 = Strong Sell (signal: "bearish")\n   - 21-40 = Sell (signal: "bearish")\n   - 41-60 = Hold (signal: "neutral")\n   - 61-80 = Buy (signal: "bullish")\n   - 81-100 = Strong Buy (signal: "bullish")\n\nProvide an analysis with:\n1. Overall score (1-100 integer) derived from the dynamic 4-pillar synthesis above (NEVER default to 50).\n2. Confidence level (0-100%)\n3. Time horizon specific insights (short/medium/long term)\n4. Key bullish factors\n5. Key bearish factors\n6. Potential risks to the analysis\n\nReturn analysis in this JSON format:\n{\n  "signal": "bullish"|"bearish"|"neutral",\n  "confidence": 0-100,\n  "overall_score": 1-100,\n  "reasoning": "Analysis rationale",\n  "time_horizon_analysis": {\n    "short_term": "1-3 month outlook",\n    "medium_term": "3-12 month outlook", \n    "long_term": "1+ year outlook"\n  },\n  "bullish_factors": ["list", "of", "factors"],\n  "bearish_factors": ["list", "of", "factors"],\n  "risks": ["potential", "risks", "to", "analysis"]\n}', additional_kwargs={}, response_metadata={}), HumanMessage(content='Analyze NVDA based on this data:\n{\n  "valuation": {\n    "valuations": [\n      {\n        "valuation_method": "dcf",\n        "intrinsic_value": 1830692487829.3115,\n        "market_cap": 4613575100000.0,\n        "gap": -0.6032,\n        "signal": "bearish"\n      },\n      {\n        "valuation_method": "ev_ebitda",\n        "intrinsic_value": 4971451216842.1045,\n        "market_cap": 4613575100000.0,\n        "gap": 0.0776,\n        "signal": "neutral"\n      },\n      {\n        "valuation_method": "owner_earnings",\n        "intrinsic_value": 953302961425.025,\n        "market_cap": 4613575100000.0,\n        "gap": -0.7934,\n        "signal": "bearish"\n      },\n      {\n        "valuation_method": "residual_income",\n        "intrinsic_value": 2273435707435.07,\n        "market_cap": 4613575100000.0,\n        "gap": -0.5072,\n        "signal": "bearish"\n      },\n      {\n        "valuation_method": "weighted",\n        "intrinsic_value": 2196032221350.9456,\n        "market_cap": 4613575100000.0,\n        "gap": -0.524,\n        "signal": "bearish"\n      }\n    ]\n  },\n  "technicals": {\n    "composite_signal": "bearish",\n    "composite_confidence": 53.0,\n    "strategies": [\n      {\n        "strategy": "trend",\n        "signal": "bearish",\n        "confidence": 70.0\n      },\n      {\n        "strategy": "mean_reversion",\n        "signal": "bullish",\n        "confidence": 62.0\n      },\n      {\n        "strategy": "momentum",\n        "signal": "bearish",\n        "confidence": 100.0\n      },\n      {\n        "strategy": "volatility",\n        "signal": "bearish",\n        "confidence": 40.0\n      },\n      {\n        "strategy": "stat_arb",\n        "signal": "neutral",\n        "confidence": 50.0\n      }\n    ]\n  },\n  "sentiment": {\n    "overall_signal": "bullish",\n    "confidence": 60.0,\n    "insider_trading": {\n      "total": 7,\n      "bullish": 7,\n      "bearish": 0,\n      "total_value": 324218269.2099999,\n      "bullish_value": 324218269.2099999,\n      "bearish_value": 0.0,\n      "weight": 0.3\n    },\n    "news_sentiment": {\n      "total": 100,\n      "bullish": 59,\n      "bearish": 5,\n      "neutral": 36,\n      "weight": 0.7\n    }\n  },\n  "fundamentals": {\n    "overall_signal": "bullish",\n    "confidence": 75.0,\n    "profitability": {\n      "return_on_equity": 0.8423,\n      "net_margin": 0.6366,\n      "operating_margin": 0.6521,\n      "signal": "bullish"\n    },\n    "growth": {\n      "revenue_growth": 0.8338,\n      "earnings_growth": 1.2273,\n      "book_value_growth": 1.2868,\n      "signal": "bullish"\n    },\n    "financial_health": {\n      "current_ratio": 4.59,\n      "debt_to_equity": 0.0702,\n      "free_cash_flow_per_share": 5.27,\n      "signal": "bullish"\n    },\n    "valuation": {\n      "pe_ratio": 28.15,\n      "pb_ratio": 23.71,\n      "ps_ratio": 17.92,\n      "signal": "bearish"\n    }\n  }\n}', additional_kwargs={}, response_metadata={})]
+
+
+==========         Sophie Agent         ==========
+{
+  "AAPL": {
+    "signal": "neutral",
+    "confidence": 55.0,
+    "overall_score": 48,
+    "reasoning": "AAPL shows conflicting signals: bullish insider activity/news and strong profitability/growth are offset by a large valuation overhang and mixed technicals. Weighted synthesis across pillars: Valuation 27/100 due to -46.7% weighted intrinsic value gap; Technicals 45/100 as composite is neutral with low trend confidence and bearish volatility; Sentiment 63/100 with all insider trades bullish and bullish news skew; Fundamentals 58/100 as high ROE/margins/growth support quality but P/E, P/B, P/S are stretched. Overall score 48 is a Hold/neutral within 41-60.",
+    "time_horizon_analysis": {
+      "short_term": "Rangebound/neutral over 1-3 months. Bullish insider buying may provide support, but technical volatility is bearish and composite momentum/mean-reversion signals are mixed.",
+      "medium_term": "Cautious over 3-12 months. Valuation gap and rich multiples likely limit upside unless earnings/cash flow growth materially surprises; sentiment could cushion drawdowns.",
+      "long_term": "Mixed to cautiously constructive over 1+ years. Apple's profitability, FCF/share, and growth support the franchise, but paying ~37.5x earnings and ~10.4x sales leaves less margin of safety if estimates normalize."
+    },
+    "bullish_factors": [
+      "All 8 insider trades bullish with $35.9M in bullish value",
+      "News sentiment skewed bullish: 47 bullish vs 10 bearish",
+      "Strong profitability: ROE ~118%, net margin 27.6%, operating margin 33.0%",
+      "Healthy growth: revenue +15.1%, earnings +18.0%, book value +52.0%",
+      "Free cash flow per share of $9.36 supports buybacks/dividends",
+      "Trend strategy is bullish, though confidence is low"
+    ],
+    "bearish_factors": [
+      "Weighted valuation gap of -46.7%; DCF, owner earnings, and residual income all bearish",
+      "Owner earnings gap of -76.9% signals large overvaluation",
+      "Rich valuation ratios: P/E 37.5, P/B 44.2, P/S 10.35",
+      "Technical composite neutral; volatility strategy bearish",
+      "Financial health neutral: current ratio only 1.02 and debt-to-equity 0.80",
+      "EV/EBITDA only slightly below market cap, offering no valuation cushion"
+    ],
+    "risks": [
+      "Valuation models are sensitive to WACC, growth, and margin assumptions",
+      "Low technical confidence reduces timing reliability",
+      "Sentiment confidence is moderate and news sentiment can shift quickly",
+      "Insider buying could be part of scheduled compensation rather than discretionary bullish positioning",
+      "Multiple compression if revenue/earnings growth disappoints or interest rates rise",
+      "High share price may already price in AI/ecosystem growth; a guidance miss could trigger de-rating"
+    ]
+  },
+  "MSFT": {
+    "signal": "neutral",
+    "confidence": 45.0,
+    "overall_score": 52,
+    "reasoning": "MSFT shows strong profitability, double-digit growth, and positive insider/news sentiment, but the weighted valuation gap is negative at -15.5% and technicals are neutral with very low conviction. Blending valuation 35/100, technicals 50/100, sentiment 62/100, and fundamentals 61/100 at 25% each yields approximately 52/100, consistent with a Hold/neutral stance.",
+    "time_horizon_analysis": {
+      "short_term": "Expect rangebound to slightly positive action over 1-3 months. Neutral trend/momentum and bearish volatility signals limit conviction, though bullish sentiment may provide support.",
+      "medium_term": "Over 3-12 months, performance likely depends on AI/cloud execution and earnings momentum sustaining elevated growth. Valuation may cap upside unless estimates continue rising.",
+      "long_term": "The 1+ year outlook remains fundamentally supported by high ROE, strong margins, low leverage, and healthy free cash flow, but rich P/E, P/B, and P/S ratios create valuation risk if growth slows."
+    },
+    "bullish_factors": [
+      "Strong profitability with ROE of 30.3%, net margin of 41.2%, and operating margin of 47.1%",
+      "Double-digit growth: revenue +17.9%, earnings +36.0%, book value +29.6%",
+      "Low debt-to-equity of 0.14 and healthy free cash flow per share of 8.07",
+      "Insider trading is exclusively bullish across 7 transactions",
+      "News sentiment is net bullish with 50 bullish vs 8 bearish articles"
+    ],
+    "bearish_factors": [
+      "Weighted intrinsic value gap of -15.5% indicates moderate overvaluation",
+      "DCF, owner earnings, and residual income valuation methods are bearish",
+      "Elevated valuation multiples: P/E 26.7, P/B 8.1, P/S 10.99",
+      "Technicals are neutral with very low conviction and volatility signal is bearish",
+      "Expensive valuation ratios reduce margin of safety"
+    ],
+    "risks": [
+      "Multiple compression if AI/cloud growth slows or interest rates remain elevated",
+      "Technical signals lack conviction, making near-term timing uncertain",
+      "Valuation methods diverge widely, reducing confidence in intrinsic value estimates",
+      "Insider trading sample is small and news sentiment can shift quickly",
+      "Large-cap tech rotation or macro pressures could outweigh company fundamentals"
+    ]
+  },
+  "NVDA": {
+    "signal": "neutral",
+    "confidence": 58.0,
+    "overall_score": 48,
+    "reasoning": "Equal-weighted synthesis of pillars: Valuation 22/100 (weighted DCF/owner earnings/residual income gap -52.4% suggests significant overvaluation), Technicals 36/100 (composite bearish with trend and momentum negative, partially offset by bullish mean reversion), Sentiment 64/100 (bullish insider activity and news), Fundamentals 71/100 (exceptional growth/profitability and strong balance sheet, but rich valuation ratios). The result is a neutral/hold score of 48.",
+    "time_horizon_analysis": {
+      "short_term": "1-3 months: Technicals are bearish with strong momentum weakness and bearish trend signals, though mean reversion is firming. Expect choppy/range-bound trading with downside risk unless a sentiment-driven reversal occurs.",
+      "medium_term": "3-12 months: Fundamental strength and bullish sentiment may support stabilization and recovery if AI demand remains robust, but stretched DCF and high P/E/P/B/P/S ratios could cap upside and increase downside sensitivity.",
+      "long_term": "1+ year: Long-term prospects remain tied to AI infrastructure growth and execution. Current valuation leaves little margin for error, so long-term returns may depend on sustained hyper-growth and margin durability."
+    },
+    "bullish_factors": [
+      "Insider trading is 100% bullish across 7 transactions, with approximately $324M in bullish value",
+      "News sentiment is bullish: 59 bullish vs 5 bearish out of 100 articles",
+      "Extremely high profitability: ROE 84.2%, net margin 63.7%, operating margin 65.2%",
+      "Exceptional growth: revenue +83.4%, earnings +122.7%, book value +128.7%",
+      "Strong financial health: current ratio 4.59, debt-to-equity just 0.07, FCF/share 5.27",
+      "EV/EBITDA valuation is close to fair value, providing some relative valuation support"
+    ],
+    "bearish_factors": [
+      "Weighted intrinsic value gap of -52.4% signals meaningful overvaluation",
+      "DCF, owner earnings, and residual income all indicate intrinsic value below market cap",
+      "Technicals composite signal is bearish, with momentum confidence at 100% and trend bearish at 70%",
+      "High traditional valuation multiples: P/E 28.15, P/B 23.71, P/S 17.92",
+      "Volatility strategy is bearish, indicating elevated downside price sensitivity"
+    ],
+    "risks": [
+      "Valuation assumptions may be too conservative if AI growth exceeds even current high expectations",
+      "A sharp trend reversal could quickly change the bearish technical picture",
+      "News and insider sentiment can shift, especially around earnings or macro events",
+      "AI demand cyclicality or regulatory/export restrictions could hurt growth",
+      "High multiples make the stock vulnerable to any fundamental disappointment",
+      "The current technical downtrend may persist despite strong fundamentals"
+    ]
+  }
+}
+================================================
+
+Analysis Results:
+
+AAPL:
+{
+  "signal": "neutral",
+  "confidence": 55.0,
+  "overall_score": 48,
+  "reasoning": "AAPL shows conflicting signals: bullish insider activity/news and strong profitability/growth are offset by a large valuation overhang and mixed technicals. Weighted synthesis across pillars: Valuation 27/100 due to -46.7% weighted intrinsic value gap; Technicals 45/100 as composite is neutral with low trend confidence and bearish volatility; Sentiment 63/100 with all insider trades bullish and bullish news skew; Fundamentals 58/100 as high ROE/margins/growth support quality but P/E, P/B, P/S are stretched. Overall score 48 is a Hold/neutral within 41-60.",
+  "time_horizon_analysis": {
+    "short_term": "Rangebound/neutral over 1-3 months. Bullish insider buying may provide support, but technical volatility is bearish and composite momentum/mean-reversion signals are mixed.",
+    "medium_term": "Cautious over 3-12 months. Valuation gap and rich multiples likely limit upside unless earnings/cash flow growth materially surprises; sentiment could cushion drawdowns.",
+    "long_term": "Mixed to cautiously constructive over 1+ years. Apple's profitability, FCF/share, and growth support the franchise, but paying ~37.5x earnings and ~10.4x sales leaves less margin of safety if estimates normalize."
+  },
+  "bullish_factors": [
+    "All 8 insider trades bullish with $35.9M in bullish value",
+    "News sentiment skewed bullish: 47 bullish vs 10 bearish",
+    "Strong profitability: ROE ~118%, net margin 27.6%, operating margin 33.0%",
+    "Healthy growth: revenue +15.1%, earnings +18.0%, book value +52.0%",
+    "Free cash flow per share of $9.36 supports buybacks/dividends",
+    "Trend strategy is bullish, though confidence is low"
+  ],
+  "bearish_factors": [
+    "Weighted valuation gap of -46.7%; DCF, owner earnings, and residual income all bearish",
+    "Owner earnings gap of -76.9% signals large overvaluation",
+    "Rich valuation ratios: P/E 37.5, P/B 44.2, P/S 10.35",
+    "Technical composite neutral; volatility strategy bearish",
+    "Financial health neutral: current ratio only 1.02 and debt-to-equity 0.80",
+    "EV/EBITDA only slightly below market cap, offering no valuation cushion"
+  ],
+  "risks": [
+    "Valuation models are sensitive to WACC, growth, and margin assumptions",
+    "Low technical confidence reduces timing reliability",
+    "Sentiment confidence is moderate and news sentiment can shift quickly",
+    "Insider buying could be part of scheduled compensation rather than discretionary bullish positioning",
+    "Multiple compression if revenue/earnings growth disappoints or interest rates rise",
+    "High share price may already price in AI/ecosystem growth; a guidance miss could trigger de-rating"
+  ]
+}
+
+MSFT:
+{
+  "signal": "neutral",
+  "confidence": 45.0,
+  "overall_score": 52,
+  "reasoning": "MSFT shows strong profitability, double-digit growth, and positive insider/news sentiment, but the weighted valuation gap is negative at -15.5% and technicals are neutral with very low conviction. Blending valuation 35/100, technicals 50/100, sentiment 62/100, and fundamentals 61/100 at 25% each yields approximately 52/100, consistent with a Hold/neutral stance.",
+  "time_horizon_analysis": {
+    "short_term": "Expect rangebound to slightly positive action over 1-3 months. Neutral trend/momentum and bearish volatility signals limit conviction, though bullish sentiment may provide support.",
+    "medium_term": "Over 3-12 months, performance likely depends on AI/cloud execution and earnings momentum sustaining elevated growth. Valuation may cap upside unless estimates continue rising.",
+    "long_term": "The 1+ year outlook remains fundamentally supported by high ROE, strong margins, low leverage, and healthy free cash flow, but rich P/E, P/B, and P/S ratios create valuation risk if growth slows."
+  },
+  "bullish_factors": [
+    "Strong profitability with ROE of 30.3%, net margin of 41.2%, and operating margin of 47.1%",
+    "Double-digit growth: revenue +17.9%, earnings +36.0%, book value +29.6%",
+    "Low debt-to-equity of 0.14 and healthy free cash flow per share of 8.07",
+    "Insider trading is exclusively bullish across 7 transactions",
+    "News sentiment is net bullish with 50 bullish vs 8 bearish articles"
+  ],
+  "bearish_factors": [
+    "Weighted intrinsic value gap of -15.5% indicates moderate overvaluation",
+    "DCF, owner earnings, and residual income valuation methods are bearish",
+    "Elevated valuation multiples: P/E 26.7, P/B 8.1, P/S 10.99",
+    "Technicals are neutral with very low conviction and volatility signal is bearish",
+    "Expensive valuation ratios reduce margin of safety"
+  ],
+  "risks": [
+    "Multiple compression if AI/cloud growth slows or interest rates remain elevated",
+    "Technical signals lack conviction, making near-term timing uncertain",
+    "Valuation methods diverge widely, reducing confidence in intrinsic value estimates",
+    "Insider trading sample is small and news sentiment can shift quickly",
+    "Large-cap tech rotation or macro pressures could outweigh company fundamentals"
+  ]
+}
+
+NVDA:
+{
+  "signal": "neutral",
+  "confidence": 58.0,
+  "overall_score": 48,
+  "reasoning": "Equal-weighted synthesis of pillars: Valuation 22/100 (weighted DCF/owner earnings/residual income gap -52.4% suggests significant overvaluation), Technicals 36/100 (composite bearish with trend and momentum negative, partially offset by bullish mean reversion), Sentiment 64/100 (bullish insider activity and news), Fundamentals 71/100 (exceptional growth/profitability and strong balance sheet, but rich valuation ratios). The result is a neutral/hold score of 48.",
+  "time_horizon_analysis": {
+    "short_term": "1-3 months: Technicals are bearish with strong momentum weakness and bearish trend signals, though mean reversion is firming. Expect choppy/range-bound trading with downside risk unless a sentiment-driven reversal occurs.",
+    "medium_term": "3-12 months: Fundamental strength and bullish sentiment may support stabilization and recovery if AI demand remains robust, but stretched DCF and high P/E/P/B/P/S ratios could cap upside and increase downside sensitivity.",
+    "long_term": "1+ year: Long-term prospects remain tied to AI infrastructure growth and execution. Current valuation leaves little margin for error, so long-term returns may depend on sustained hyper-growth and margin durability."
+  },
+  "bullish_factors": [
+    "Insider trading is 100% bullish across 7 transactions, with approximately $324M in bullish value",
+    "News sentiment is bullish: 59 bullish vs 5 bearish out of 100 articles",
+    "Extremely high profitability: ROE 84.2%, net margin 63.7%, operating margin 65.2%",
+    "Exceptional growth: revenue +83.4%, earnings +122.7%, book value +128.7%",
+    "Strong financial health: current ratio 4.59, debt-to-equity just 0.07, FCF/share 5.27",
+    "EV/EBITDA valuation is close to fair value, providing some relative valuation support"
+  ],
+  "bearish_factors": [
+    "Weighted intrinsic value gap of -52.4% signals meaningful overvaluation",
+    "DCF, owner earnings, and residual income all indicate intrinsic value below market cap",
+    "Technicals composite signal is bearish, with momentum confidence at 100% and trend bearish at 70%",
+    "High traditional valuation multiples: P/E 28.15, P/B 23.71, P/S 17.92",
+    "Volatility strategy is bearish, indicating elevated downside price sensitivity"
+  ],
+  "risks": [
+    "Valuation assumptions may be too conservative if AI growth exceeds even current high expectations",
+    "A sharp trend reversal could quickly change the bearish technical picture",
+    "News and insider sentiment can shift, especially around earnings or macro events",
+    "AI demand cyclicality or regulatory/export restrictions could hurt growth",
+    "High multiples make the stock vulnerable to any fundamental disappointment",
+    "The current technical downtrend may persist despite strong fundamentals"
+  ]
+}
+2026-11-20 19:08:29,085 - INFO - Command completed successfully in 134.02 seconds
+2026-11-20 19:08:29,085 - INFO - Running job 9/10
+2026-11-20 19:08:29,085 - INFO - Starting command: poetry run python investment-clock/run.py
+============================================================
+STEP 1: Running FRED ETL + HP Filter
+============================================================
+[36mFetching FRED series...[0m
+  Fetching USALOLITOAASTSAM...
+  Fetching ICSA...
+  Fetching INDPRO...
+  Fetching UNRATE...
+  Fetching CPILFESL...
+  Fetching PCEPILFE...
+  Fetching TCU...
+  Fetching T5YIE...
+  Fetching PPIFID...
+  Fetching GDPC1...
+[33m  WARNING: GDPC1 last published 2026-07-01 (142d ago) ¡ª its value is being carried forward.[0m
+[36mResampling to monthly...[0m
+[36mComputing EWM Z-scores...[0m
+  warm-up complete at 2013-10-31 ¡ª earlier months will not be written
+[36mUpserting to database...[0m
+
+[32mDone! Upserted 158 rows.[0m
+
+Latest reading (2026-11-30):
+  Growth Z-score:    +0.8096
+  Inflation Z-score: +0.9388
+  Phase:             Overheat
+  Clock angle:       49.2278¡ã
+
+  OECD CLI:          100.96
+  Jobless Claims:    202500
+  5Y Breakeven:      2.28%
+  Core PCE YoY:      3.12%  <- drives composite
+  Core PCE MoM Ann:  3.86%
+  Core CPI YoY:      2.87%  (display only)
+  PPI YoY:           6.52%
+  Core CPI MoM Ann:  3.61%
+
+============================================================
+STEP 2: Generating Gemini Deep Research Prompt
+============================================================
+Prompt saved to F:\workspace\sophie-pipeline\investment-clock\prompts\2026-11-20.md
+
+GEMINI DEEP RESEARCH PROMPT â€” Investment Clock Weekly Analysis
+Date: 2026-11-20
+
+================================================================
+QUANTITATIVE CONTEXT (Merrill Lynch Investment Clock Framework)
+================================================================
+
+As of 2026-11-30, the US economy shows the following EWM Z-score cycle signals:
+
+  Composite Growth Z-score:    +0.810  (above-trend (expansionary))
+    [CLI 50% + INDPRO 20% + inv. Jobless Claims 15% + inv. UNRATE 15%]
+  Composite Inflation Z-score: +0.939  (above-trend (inflationary))
+    [5Y Breakeven 30% + Core PCE YoY vs 2% 25% + PPI YoY 20% + Core PCE MoM Ann vs 2% 15% + TCU 10%]
+    Inflation components are scored against the Fed's 2% target (PPI against 2.15%, its
+    structural level when consumer inflation is at target), not their own moving average,
+    so a persistently above-target print stays positive rather than normalising. The gap
+    is scaled by each series' 10-year dispersion, so a quiet stretch does not inflate it.
+
+Growth Indicators (latest available):
+  OECD CLI (USALOLITOAASTSAM):     100.96  (>100 = expansion, <100 = contraction; 50% weight)
+  Initial Jobless Claims (ICSA):   202k/week  (inverted; rising = weakening labor; 15% weight)
+  Industrial Production (INDPRO):  103.40  (coincident output; 20% weight)
+  Unemployment Rate (UNRATE):      4.1%  (inverted; 15% weight)
+
+Inflation Indicators (latest available):
+  5Y Breakeven Inflation (T5YIE):  2.28%  (market-implied forward inflation; 30% weight)
+  Core PCE YoY (PCEPILFE):         3.12%  (the FOMC's own target gauge; 25% weight)
+  PPI Final Demand YoY (PPIFID):   6.52%  (pipeline inflation; 20% weight)
+  Core PCE MoM Annualized:         3.86%  (real-time inflection; vs 2% target; 15% weight)
+  Capacity Utilization (TCU):      76.4%  (demand-pull pressure; 10% weight)
+
+Reference (not in composite):
+  Core CPI YoY (CPILFESL):         2.87%  (released ~2wks before PCE; display only)
+  Core CPI MoM Annualized:         3.61%
+  Real GDP (GDPC1):                24611.08
+
+Algorithmically-determined phase: Overheat
+Clock hand position: 49.2 degrees (0 = 12 o'clock, clockwise)
+
+6-Month Trajectory:
+  2026-05  growth_z=+0.909  inflation_z=+1.186  phase=Overheat
+  2026-06  growth_z=+0.804  inflation_z=+0.760  phase=Overheat
+  2026-07  growth_z=+0.826  inflation_z=+0.761  phase=Overheat
+  2026-08  growth_z=+0.844  inflation_z=+0.802  phase=Overheat
+  2026-09  growth_z=+0.786  inflation_z=+0.873  phase=Overheat
+  2026-10  growth_z=+0.877  inflation_z=+1.071  phase=Overheat
+  2026-11  growth_z=+0.810  inflation_z=+0.939  phase=Overheat
+
+Previous Claude evaluation (2026-11-13):
+  Phase:     Overheat at 91.0% confidence
+  Direction: clockwise
+  Summary:   As of November 13, 2026, the U.S. economy remains firmly entrenched in the Overheat phase of the Merrill Lynch Investment Clock, with the cycle hand advancing +0.5Â° clockwise from 50.7Â° to 51.2Â° in Quadrant I (Composite Growth Z-score at +0.818 and Composite Inflation Z-score at +1.017). This week's
+
+================================================================
+RESEARCH QUESTIONS
+================================================================
+
+Please conduct a comprehensive deep research analysis addressing ALL of the following:
+
+1. PHASE VALIDATION
+   Is the US economy currently in the "Overheat" phase of the Merrill Lynch
+   Investment Clock? What specific economic data, policy signals, and market dynamics
+   support or contradict the quantitative signals above?
+
+2. CYCLE DIRECTION & MOMENTUM
+   Is the clock moving clockwise (normal progression), counter-clockwise (stress/shock),
+   or stalling in place? What does the 6-month trajectory suggest about velocity and
+   direction of the next phase transition?
+
+3. FEDERAL RESERVE & MONETARY POLICY
+   What are the current Fed signals (rate path, dot plot, balance sheet, forward guidance)?
+   How do these align with or diverge from the expected monetary stance for "Overheat"?
+
+4. INFLATION DYNAMICS
+   Is inflation (Core CPI, PCE, PPI, 5-year breakevens) rising, falling, or sticky?
+   How does the current trajectory compare to the Fed's 2% target?
+
+5. GROWTH DYNAMICS
+   What is the latest GDP print and near-term outlook (Atlanta Fed GDPNow, consensus)?
+   Are recessionary signals (yield curve inversion, credit spreads, PMI contraction)
+   present, or is expansion continuing?
+
+6. ASSET CLASS & SECTOR IMPLICATIONS
+   Based on historical Investment Clock performance in the "Overheat" phase:
+   - Which broad asset class (Government Bonds / Equities / Commodities / Cash) is favored?
+   - Which equity sectors historically outperform in this phase?
+   - What specific ETFs (IYW, IYE, IDU, IYF, IYK, IYH, IYJ, IYM, IYZ, IYC) are most aligned?
+
+7. KEY RISKS & DISRUPTIONS
+   What exogenous shocks (geopolitical, policy error, commodity spike, financial instability,
+   trade policy) could force the clock to skip phases or move counter-clockwise?
+
+8. HISTORICAL ANALOGS
+   Which historical periods most closely resemble today's environment (similar Z-score
+   coordinates, similar Fed stance, similar growth-inflation mix)?
+   What happened to asset prices in those analogs over the following 3-6 months?
+
+9. FORWARD OUTLOOK (3-6 months)
+   Given all the above, what is your probabilistic assessment of the next phase transition?
+   How likely is a move to "Stagflation" vs remaining in "Overheat"?
+   What leading indicators should be monitored for early signs of transition?
+
+================================================================
+OUTPUT FORMAT REQUESTED
+================================================================
+
+Please structure your response with:
+1. Executive Summary (3-5 sentences)
+2. Phase Determination: final phase, confidence 0-100, direction (clockwise/counterclockwise/stable)
+3. Key Supporting Evidence (3-5 bullet points)
+4. Key Risks (2-3 bullet points)
+5. Asset Allocation Recommendation (best asset class + top 3 equity sectors)
+6. 3-6 Month Outlook paragraph
+7. Historical Analog comparison
+
+Cite specific sources (Fed statements, BLS/BEA releases, ISM PMI, earnings data, etc.)
+
+
+Next step: paste the prompt into Gemini Deep Research,
+then save the result to investment-clock/prompts/Result-2026-11-20.md
+and run: /investment-clock-analyze F:/workspace/sophie-pipeline/investment-clock/prompts/Result-2026-11-20.md
+2026-11-20 19:08:40,680 - INFO - Command completed successfully in 11.60 seconds
+2026-11-20 19:08:40,680 - INFO - Running job 10/10
+2026-11-20 19:08:40,680 - INFO - Starting command: poetry run python quant-trending/run.py
+============================================================
+Quant Trending ETL - Phase 1
+============================================================
+[ArXiv] Fetching last 3 days of q-fin papers...
+  ->14 papers found
+  [OK] Upserted 14 items
+[GitHub] Searching repos for 'quant finance'...
+  ->20 repos found
+  [OK] Upserted 20 items
+[Reddit] Fetching r/quant/hot.rss...
+  [WARN] Request failed for https://www.reddit.com/r/quant/hot.rss: 404 Client Error: Not Found for url: https://www.reddit.com/r/quant/hot.rss?limit=25
+  [WARN] Request failed for https://old.reddit.com/r/quant/hot.rss: 403 Client Error: Blocked for url: https://old.reddit.com/login/?reason=lor2&dest=https%3A%2F%2Fold.reddit.com%2Fr%2Fquant%2Fhot.rss%3Flimit%3D25
+[Reddit] Fetching r/algotrading/hot.rss...
+  [WARN] Request failed for https://www.reddit.com/r/algotrading/hot.rss: 429 Client Error: Too Many Requests for url: https://www.reddit.com/r/algotrading/hot.rss?limit=25
+  [WARN] Request failed for https://old.reddit.com/r/algotrading/hot.rss: 403 Client Error: Blocked for url: https://old.reddit.com/login/?reason=lor2&dest=https%3A%2F%2Fold.reddit.com%2Fr%2Falgotrading%2Fhot.rss%3Flimit%3D25
+[Reddit] Fetching r/investing/hot.rss...
+  [WARN] Request failed for https://www.reddit.com/r/investing/hot.rss: 429 Client Error: Too Many Requests for url: https://www.reddit.com/r/investing/hot.rss?limit=25
+  [WARN] Request failed for https://old.reddit.com/r/investing/hot.rss: 403 Client Error: Blocked for url: https://old.reddit.com/login/?reason=lor2&dest=https%3A%2F%2Fold.reddit.com%2Fr%2Finvesting%2Fhot.rss%3Flimit%3D25
+  ->0 posts found
+[HN] Searching 'quant finance'...
+[HN] Searching 'portfolio optimization'...
+[HN] Searching 'factor model'...
+[HN] Searching 'risk management'...
+[HN] Searching 'algorithmic trading'...
+  ->7 HN stories found
+  [OK] Upserted 7 items
+[News] Fetching Google News RSS for 'quant finance'...
+  ->25 news stories found
+  [OK] Upserted 25 items
+------------------------------------------------------------
+ETL complete. Total items processed: 66
+  arxiv: 14
+  github: 20
+  hackernews: 7
+  news: 25
+2026-11-20 19:09:02,145 - INFO - Command completed successfully in 21.46 seconds
+2026-11-20 19:09:02,145 - INFO - All free tickers uploads + investment clock + quant trending completed successfully!

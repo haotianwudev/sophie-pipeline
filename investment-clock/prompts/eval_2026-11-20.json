@@ -1,0 +1,71 @@
+{
+  "final_phase": "Overheat",
+  "phase_confidence": 86,
+  "phase_direction": "clockwise",
+  "reasoning": "As of November 20, 2026, the U.S. economy remains in the Overheat phase of the Merrill Lynch Investment Clock, with both composite EWM Z-scores holding solidly positive in Quadrant I (Composite Growth Z-score at +0.810 and Composite Inflation Z-score at +0.939, placing the clock hand at 49.2°). Although the clock angle ticked back -2.0° from last week's 51.2°, that pullback was driven primarily by a weather-related -4.3% plunge in October Utilities output—which pulled headline Industrial Production down -0.4% MoM (to 103.40) and Capacity Utilization down 50 bps (to 76.4%) even as core Manufacturing output expanded +0.3% MoM (+2.1% YoY total IP)—alongside a third consecutive weekly slide in crude oil (WTI down 5.17% WoW to $83.98/bbl; Brent down 3.41% to $92.57/bbl) that trimmed 5-year TIPS breakevens by 2 bps to 2.28%. Beneath those surface dips, coincident demand and underlying inflation remain unmistakably in Overheat: Atlanta Fed Q4 2026 GDPNow tracks at 3.2% SAAR, October Retail Sales rose +0.2% MoM (+6.8% YoY) to $748.2B, Core PCE YoY (3.12% / 3.86% MoM annualized) and PPI Final Demand (6.52% YoY) remain far above target, and the November Philadelphia Fed Prices Paid index surged to a 7-month high of 58.2.\n\nAt the same time, this week delivered decisive late-cycle macro-financial fractures that warrant moderating our Overheat confidence from 91% to 86% and preserving a clockwise directional bias toward Stagflation. On the policy front, Wednesday's October 27–28 FOMC Minutes revealed that holding rates steady at 3.75%–4.00% was a closely contested decision (with Gov. Cook and Cleveland Fed President Hammack formally dissenting for a hike) and that 'almost all' officials expect further tightening to rein in sticky inflation linked to tariffs, resilient demand, and AI infrastructure financing—locking CME FedWatch odds for a 25 bps rate hike (to 4.00%–4.25%) on December 8–9 at 91%–97%. Simultaneously, forward-looking real-economy indicators softened materially: November Philly Fed General Activity dropped from 20.9 to 6.3 with New Orders slipping into contraction (-0.4), October Building Permits tumbled -7.4% to 1.295M (a 6-year low since May 2020), Existing Home Sales fell -5.5% MoM (-8.8% YoY) to 3.75M, the Conference Board LEI declined -0.3% to 99.3, and Continuing Jobless Claims jumped +70,000 to 1,763,000 (initial claims at 203k).\n\nFriday, November 20 added an acute financial-market shock to this late-Overheat backdrop. Despite Nvidia posting blockbuster fiscal Q3 2027 results on November 17 ($115.8B revenue, +103% YoY; $65.29B net income), a global AI capex and governance unwind—triggered by Anthropic's sharp post-IPO reversal, Nvidia governance/SEC probe rumors, tighter chip export curbs, and fears over debt-fueled AI spending—sent the S&P 500 plunging -3.70% to 6,910.39 (officially entering a >10% correction), the Nasdaq crashing -5.28% to 22,617.73 (erasing all 2026 gains, with Nvidia down >14%, AMD >13%, and Broadcom >12%), and the VIX spiking to 35.89. While the equity rout triggered a flight-to-safety Treasury rally (10-year yield down ~24 bps WoW to 4.91%–4.92%; 2-year down to 4.61%–4.63%), the combination of sticky 3.12% Core PCE / 6.52% PPI and an FOMC poised to hike into a market correction keeps Commodities and cash-generative real-economy cyclicals (Energy, Industrials, Materials)—paired with a rising Cash buffer—far better positioned than high-multiple Tech or long-duration bonds.",
+  "outlook": "Over the next 3 to 6 months (November 2026 through May 2027), the race between sustained Overheat and a clockwise transition into Stagflation has narrowed sharply to near coin-flip odds. Our narrow baseline (47% probability, down from 52% last week) expects the U.S. economy to remain in Overheat: if Friday's AI/semiconductor crash remains primarily a valuation reset contained to speculative tech (analogous to spring 2000), 3.2% Q4 GDPNow momentum, +6.8% YoY retail demand, +0.3% MoM manufacturing expansion, and pump relief from ~$84/bbl WTI crude should keep real GDP growing above trend into Q1 2027 while 6.52% PPI, 3.12% Core PCE, and 58.2 Philly Fed Prices Paid hold inflation well above target as the Fed hikes to 4.00%–4.25% on December 9. However, the probability of a clockwise crossover past 90° into Stagflation has jumped to 45% (up from 40% last week): hiking into a VIX-36 equity correction, 6-year-low building permits (-7.4%), contracting Philly Fed New Orders (-0.4), and rising continuing claims (1.763M) risks triggering a 2027 AI capex freeze and wider corporate credit stress while sticky costs prevent rapid disinflation. An 8% tail scenario envisions a counter-clockwise return to Recovery if WTI slides below $75/bbl and Core PCE unexpectedly cools toward 2.5% without impairing non-tech growth.",
+  "key_indicators": [
+    "Clock Position at 49.2° in Quadrant I (Growth Z +0.810, Inflation Z +0.939), remaining in Overheat after a weather-driven -50 bps dip in Capacity Utilization (76.4%) and -2 bps dip in 5Y breakevens (2.28%).",
+    "October FOMC Minutes confirming 'almost all' officials expect further tightening, lifting CME FedWatch odds of a 25 bps December 8–9 rate hike (to 4.00%–4.25%) to 91%–97%.",
+    "Nov 20 AI-led equity crash pushing the S&P 500 (-3.70% to 6,910.39) into a >10% correction, Nasdaq (-5.28% to 22,617.73) negative YTD, VIX to 35.89, and 10Y Treasury yields down ~24 bps WoW to 4.91%–4.92%.",
+    "Divergent growth signals: Q4 GDPNow at 3.2% SAAR, Oct Retail Sales +6.8% YoY, and Oct Mfg IP +0.3% MoM vs. Philly Fed New Orders turning negative (-0.4) while Prices Paid surged to 58.2.",
+    "Housing and labor cracks at the margin: Oct Building Permits tumbling -7.4% to a 6-year low (1.295M), Existing Home Sales down -5.5% (3.75M), LEI -0.3%, and Continuing Claims up +70k to 1.763M (initial claims 203k)."
+  ],
+  "risks": [
+    "Global AI capex bubble unwind (Nvidia > -14%, Anthropic post-IPO stumble, VIX 35.89) triggering a 2027 hyperscaler investment freeze, wider credit spreads, and negative high-income wealth effects.",
+    "Monetary policy error as the FOMC hikes to 4.00%–4.25% on December 9 into a >10% equity correction, 6-year-low building permits, and contracting regional manufacturing new orders.",
+    "Strait of Hormuz naval-mine escalations or post-midterm unilateral tariffs reversing crude's 3-week decline ($83.98 WTI) and compounding already-elevated 6.52% wholesale PPI."
+  ],
+  "best_asset": "Commodities",
+  "recommended_sectors": [
+    "Energy",
+    "Industrials",
+    "Materials"
+  ],
+  "gemini_research_summary": "Deep research confirms the U.S. economy holds in Overheat at 49.2° (86% confidence, down from 91%) backed by +0.810 Growth Z, +0.939 Inflation Z, 3.2% Q4 GDPNow, 6.52% PPI, 58.2 Philly Fed Prices Paid, and 91%–97% December Fed hike odds after hawkish FOMC minutes. However, Friday's violent AI-led equity rout (S&P 500 -3.70% into correction, Nasdaq -5.28% negative YTD, VIX 35.89) combined with negative Philly Fed New Orders (-0.4), 6-year-low building permits (-7.4%), and +70k continuing claims sharply elevates clockwise Stagflation risk to 45%, keeping Commodities, cash-generative cyclicals (Energy, Industrials, Materials), and rising Cash strongly favored over mega-cap Tech.",
+  "phase_probabilities": [
+    {
+      "phase": "Overheat",
+      "probability": 47
+    },
+    {
+      "phase": "Stagflation",
+      "probability": 45
+    },
+    {
+      "phase": "Recovery",
+      "probability": 8
+    }
+  ],
+  "monitoring_triggers": [
+    {
+      "indicator": "ICE BofA US High-Yield OAS & VIX",
+      "threshold": "HY OAS > 425–450 bps (currently 320–334 bps) with VIX sustained > 30",
+      "meaning": "Confirms that the Nov 20 AI equity crash is spilling into broader corporate credit creation and accelerating a transition to Stagflation"
+    },
+    {
+      "indicator": "October Core PCE Price Index (Late Nov Release)",
+      "threshold": "Core PCE YoY > 3.15% or < 2.85%",
+      "meaning": "> 3.15% cements a hawkish Dec 9 Fed hike and 2027 tightening bias despite equity stress; < 2.85% opens room for a post-December pause"
+    },
+    {
+      "indicator": "Initial & Continuing Jobless Claims",
+      "threshold": "Initial > 225k–240k or Continuing > 1.85M–1.90M (currently 203k / 1.763M)",
+      "meaning": "Confirms that softening housing permits and negative Philly Fed New Orders are translating into broad labor deterioration"
+    }
+  ],
+  "sector_rationale": [
+    {
+      "etf": "IYE (Energy)",
+      "rationale": "Insulated from AI capex and valuation contagion while generating strong free-cash-flow yields at ~$84 WTI / ~$93 Brent and hedging ongoing Strait of Hormuz naval-mine risks."
+    },
+    {
+      "etf": "IYJ (Industrials)",
+      "rationale": "Backed by +0.3% MoM October manufacturing output, 25.7 Philly Fed shipments, and 3.2% Q4 GDPNow growth without mega-cap semiconductor governance or multiple compression risk."
+    },
+    {
+      "etf": "IYM (Materials)",
+      "rationale": "Direct beneficiary of sticky upstream inflation—capturing 6.52% YoY wholesale PPI, a 7-month high in Philly Fed Prices Paid (58.2), and tariff-protected domestic raw-material pricing."
+    }
+  ]
+}
