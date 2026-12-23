@@ -50,8 +50,13 @@ fastapi = "^0.115.0"
 uvicorn = {extras = ["standard"], version = "^0.32.0"}
 pyyaml = "^6.0"
 langgraph-checkpoint-sqlite = ">=2.0.0"
+# Pinned: newer deepagents needs certifi>=2026.10, which polygon-api-client blocks.
 deepagents = "0.7.30"
-textual = ">=1.0"
+# SOPHIE, the terminal coding agent; sophie_agent/deep/plugin.py plugs Sophie's data into it.
+sophie-code = {path = "../sophie-code", develop = true}
+
+[tool.poetry.plugins."sophie_code.plugins"]
+sophie = "sophie_agent.deep.plugin:load"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.4.0"
@@ -59,6 +64,8 @@ pytest-asyncio = "^0.23.6"
 black = "^23.7.0"
 isort = "^5.12.0"
 flake8 = "^6.1.0"
+google-api-python-client = "^2.202.0"
+google-auth-oauthlib = "^1.5.0"
 
 [build-system]
 requires = ["poetry-core"]
