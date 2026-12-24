@@ -72,3 +72,6 @@ runs/
 
 # Data directory
 data/
+
+# Local OAuth secrets (YouTube Data API, etc.)
+.secrets/
