@@ -4268,6 +4268,7 @@ langchain-core = ">=1.0"
 langchain-openai = ">=1.0"
 langgraph = ">=1.2"
 langgraph-checkpoint-sqlite = ">=2.0"
+python-dotenv = ">=1.0"
 textual = ">=1.0"
 
 [package.extras]
