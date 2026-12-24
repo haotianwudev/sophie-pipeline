@@ -75,3 +75,7 @@ data/
 
 # Local OAuth secrets (YouTube Data API, etc.)
 .secrets/
+
+# gdocs-library: personal Drive index and cached content (private research), never committed
+gdocs-library/gdocs/
+!gdocs-library/scripts/
