@@ -1,6 +1,6 @@
 # Plan: sophie-pipeline as a SOPHIE plugin that SOPHIE can control
 
-Status: design, 2026-12-24; nothing is built yet. It follows the Poetry → uv switch (this repo, commit 880b419) and
+Status: design, 2026-12-24, with the user's decisions (end of file); nothing is built yet. It follows the Poetry → uv switch (this repo, commit 880b419) and
 sophie-code's plugin kit (v0.28.x, `PLUGIN_API` 1). Read sophie-code's `docs/DESIGN.md` §0 first; its rules apply.
 
 ## Why
@@ -80,7 +80,7 @@ ETL. The snapshot ETL runs on Cloud Run: `writes = "cloud"`, and only its status
 |---|---|---|
 | `pipeline_status()` | read | Every job: its status file (`ok`, `summary`, when), the scheduled task's last run, result and next run (`schtasks /query`), and the log's last error line. Then the next step |
 | `pipeline_logs(job, lines=80)` | read | The tail of a job's log |
-| `pipeline_run(job, dry_run=True)` | dry run: at once; a real run of a `local` job: asks first; a real run of a `postgres` / `cloud` job: asks first and names what it overwrites | Runs the job's command with the pipeline's python in a subprocess, under a per-job lock file, so it never overlaps the scheduled run. Captures the output to `logs/sophie-<job>-<time>.log`. Returns the status file after the run |
+| `pipeline_run(job, dry_run=True)` | dry run: at once; a real run of a `local` or `postgres` job: asks first (a `postgres` approval names what it overwrites); `cloud` jobs are not run from here | Runs the job's command with the pipeline's python in a subprocess, under a per-job lock file, so it never overlaps the scheduled run. Captures the output to `logs/sophie-<job>-<time>.log`. Returns the status file after the run |
 | `pipeline_ask(agent, task)` | read | One question to a core Sophie agent (`sophie-core`, `option-strategist`, `quant`) in the pipeline's env: `python -m sophie_agent.ask --agent <a> --json`, the same profiles the `sophie-data` window uses. The answer comes back as text; the core keeps its point-in-time clamp |
 
 - **`/pipeline`**: the jobs as a numbered list (status, last run). A number shows a job's card: what it does,
@@ -127,9 +127,10 @@ ETL. The snapshot ETL runs on Cloud Run: `writes = "cloud"`, and only its status
 | 5 | pipeline `plugin/` | the Pipeline viewer tab | the tab, screenshotted |
 | 6 | sophie-code | wiki `how-it-works/pipeline` + `how-to-develop/sophie-data-plugin` updated; the options plugin's stale-chain step names `pipeline_run('spx-chain-sync')` | SOPHIE answers "how do I refresh the chain?" from her wiki |
 
-## Open questions for the user
+## Decisions (the user, 2026-12-24)
 
-1. May SOPHIE run a `postgres` job (the weekly upload) at all, behind approval? Or should she only ever dry-run
-   those and leave real runs to the scheduled task?
-2. Should `/pipeline` also cover the Cloud Run jobs' logs (that needs `gcloud`; the sign-in goes through
-   `open_terminal`)?
+1. **SOPHIE may run Postgres-writing jobs** (the weekly upload) with `pipeline_run`, always after the user approves
+   that run. The approval names the tables it overwrites. Never in auto mode unless the user asked for that run
+   in the conversation, and never while the job's scheduled task is running.
+2. **No Cloud Run logs:** `/pipeline` and the tools cover the local jobs only. Cloud jobs (`writes = "cloud"`)
+   are listed with their status file where one exists, and nothing more; no `gcloud` sign-in is needed.
