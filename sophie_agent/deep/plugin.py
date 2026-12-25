@@ -15,7 +15,9 @@ line per subagent instead of ~35 tool schemas.
 
 It also gives SOPHIE two tools of her own for the local SPX chain archive her `spx_chain` dataset reads
 (data/spx_chain_unified): `spx_chain_status` (read-only) and `spx_chain_sync` (asks first), both over
-src/tools/spx_chain_sync.py.
+src/tools/spx_chain_sync.py. And two for the point-in-time S&P 500 equity panel (data/equity_panel, the
+data layer of the factor long/short plan): `equity_panel_status` (read-only) and `equity_panel_sync` (asks
+first), over src/tools/equity_panel/.
 
 Registered as the `sophie` entry point in the `sophie_code.plugins` group (pyproject.toml), so it
 loads whenever sophie-code runs inside this repo's environment: see `sophie-data.cmd`.
@@ -54,6 +56,9 @@ For the Sophie wiki, market data (SQL/GraphQL), live or historical SPX option ch
 CHAIN_PROMPT = """## SPX chain archive
 The `spx_chain` dataset is the local unified archive (2010 to the last sync); the live capture lands in GCS each session around 17:05 ET. Before a backtest that needs recent days, call `spx_chain_status`; when the local archive is behind the bucket, call `spx_chain_sync`."""
 
+EQUITY_PROMPT = """## S&P 500 equity panel
+Factor and long/short stock research reads the equity panel (datasets sp500_bars, sp500_fund, sp500_membership; qlib folder sp500_qlib). Call `equity_panel_status` before such work; `equity_panel_sync` rebuilds it. Its data is survivors only (no delisted stocks): say so with every result."""
+
 # what to tell the model after each outcome (every tool reply says what comes next)
 _NEXT_OK = "Next: the spx_chain dataset now reads these days; rerun a backtest with force=True if it used older data."
 _NEXT_AUTH = "Next: open_terminal('gcloud auth login'), ask the user to sign in and say when done, then sync again."
@@ -88,6 +93,40 @@ def chain_tools() -> list:
         return f"{format_status(s)}\n{_chain_next(s)}"
 
     return [spx_chain_status, spx_chain_sync]
+
+
+# shared by both equity tools and the CLI's next step: how the panel becomes something qlib reads
+EQUITY_NEXT_QLIB = ('Next: quant_setup("build_qlib_data", dataset="sp500_bars", fundamentals="sp500_fund", '
+                    'membership="sp500_membership", name="sp500_qlib", overwrite=True) to turn the panel into the '
+                    'qlib folder (market "sp500" = point-in-time members, $sector, fundamentals as $<field>).')
+
+
+def equity_tools() -> list:
+    from src.tools.equity_panel.sources import SourceError
+    from src.tools.equity_panel.sync import format_status, last_status, register_with_sophie, sync_equity_panel
+
+    @tool
+    def equity_panel_status() -> str:
+        """What the S&P 500 equity panel holds (prices, membership, sectors, EDGAR fundamentals), when it was built,
+        what cleaning dropped or flagged, and what is missing. Read-only, no network."""
+        m = last_status()
+        return format_status(m) + ("\nNext: equity_panel_sync to build it." if not m else "\n" + EQUITY_NEXT_QLIB)
+
+    @tool
+    def equity_panel_sync(limit: int = 0, fundamentals: bool = True) -> str:
+        """Rebuild the S&P 500 equity panel from free sources: membership history (fja05680/sp500), GICS sectors
+        (Wikipedia), adjusted daily prices since 2005 (yfinance), point-in-time fundamentals (SEC EDGAR, by filing
+        date; needs SEC_USER_AGENT in sophie-pipeline/.env). Cleans, publishes atomically, registers the datasets
+        sp500_bars / sp500_fund / sp500_membership. limit=N: a trial on the first N of today's members.
+        fundamentals=False: skip EDGAR. About 1 minute without fundamentals; the first EDGAR pass takes longer."""
+        try:
+            m = sync_equity_panel(limit=limit or None, fundamentals=fundamentals, log=lambda *_: None)
+        except SourceError as exc:
+            return f"Failed: {exc}\nNext: tell the user; for SEC access they add SEC_USER_AGENT themselves."
+        names = register_with_sophie()
+        return f"{format_status(m)}\nRegistered datasets: {', '.join(names)}.\n{EQUITY_NEXT_QLIB}"
+
+    return [equity_panel_status, equity_panel_sync]
 
 
 # One runtime per as_of date for the life of the process, so a /model switch keeps the
@@ -167,9 +206,9 @@ def load(ctx: PluginContext) -> Plugin:
         name="sophie-data",
         subagents=subagents,
         # point-in-time mode gets no archive tools: the archive holds days past as_of
-        tools=[] if ctx.as_of else chain_tools(),
-        ask_before=[] if ctx.as_of else ["spx_chain_sync"],
-        prompt=PROMPT.format(subagents="\n".join(lines)) + ("" if ctx.as_of else "\n\n" + CHAIN_PROMPT),
+        tools=[] if ctx.as_of else chain_tools() + equity_tools(),
+        ask_before=[] if ctx.as_of else ["spx_chain_sync", "equity_panel_sync"],
+        prompt=PROMPT.format(subagents="\n".join(lines)) + ("" if ctx.as_of else "\n\n" + CHAIN_PROMPT + "\n\n" + EQUITY_PROMPT),
         # In point-in-time mode the shell could read raw parquet chains past as_of, which is what
         # the core's clamp exists to prevent.
         disable_shell=bool(ctx.as_of),
