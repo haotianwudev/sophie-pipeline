@@ -545,8 +545,12 @@ def upsert_chain_slice(conn, biz_date: date, rows: Sequence[Dict[str, Any]]) -> 
     return len(values)
 
 
-def archive_to_gcs(biz_date: date, rows: Sequence[Dict[str, Any]], bucket: str) -> Optional[str]:
+def archive_to_gcs(biz_date: date, rows: Sequence[Dict[str, Any]], bucket: str,
+                   spot: Optional[float] = None) -> Optional[str]:
     """Write the FULL chain to GCS as Parquet. No-op when no bucket is configured.
+
+    `spot` is stored as an `underlying_price` column: the level Cboe's IV and greeks were computed
+    against, which the unified archive and every backtest reader need (files before 2026-12-24 lack it).
 
     Imported lazily so the agent runs locally without google-cloud-storage installed.
     """
@@ -556,6 +560,8 @@ def archive_to_gcs(biz_date: date, rows: Sequence[Dict[str, Any]], bucket: str) 
     from google.cloud import storage
 
     df = pd.DataFrame(rows)
+    if spot:
+        df["underlying_price"] = float(spot)
     for c in ("bid", "ask", "last", "iv", "delta", "gamma", "theta", "vega", "rho", "theo",
               "strike", "change", "percent_change", "prev_day_close"):
         if c in df:
@@ -592,6 +598,53 @@ def is_trading_session(d: date) -> bool:
     except Exception as exc:
         logger.warning("Market calendar unavailable (%s); assuming weekday = session", exc)
         return d.weekday() < 5
+
+
+# When a session's chain may be captured: this long after the NYSE close. SPX options trade 15 minutes
+# past the equity close and the Cboe feed is 15 minutes delayed, so this is the first moment the feed
+# shows the closing book -- and Cboe clears bids and asks some hours later. On a 13:00 ET half day a
+# 17:00 ET capture holds IV and volume but no quotes at all (2026-11-27 and 2026-12-24 were lost that way),
+# so the scheduler fires at 14:00 and 17:00 ET and each run asks capture_due() whether it is the one.
+CAPTURE_DELAY = timedelta(minutes=45)
+# Share of contracts with a bid or an ask below which a chain is not worth writing (~0.98 on a normal day).
+MIN_QUOTED_SHARE = 0.5
+
+
+def session_close(d: date) -> Optional[datetime]:
+    """The NYSE close of `d` in America/New_York (13:00 on a half day), or None when `d` is not a session."""
+    from zoneinfo import ZoneInfo
+
+    et = ZoneInfo("America/New_York")
+    try:
+        import pandas_market_calendars as mcal
+        sched = mcal.get_calendar("NYSE").schedule(start_date=d, end_date=d)
+        if sched.empty:
+            return None
+        return sched["market_close"].iloc[0].tz_convert(et).to_pydatetime()
+    except Exception as exc:
+        logger.warning("Market calendar unavailable (%s); assuming a full weekday session", exc)
+        return datetime(d.year, d.month, d.day, 16, 0, tzinfo=et) if d.weekday() < 5 else None
+
+
+def capture_due(now: datetime) -> Tuple[bool, str]:
+    """Whether a run at `now` (tz-aware) should capture today's chain, and why not when it should not."""
+    from zoneinfo import ZoneInfo
+
+    now = now.astimezone(ZoneInfo("America/New_York"))
+    close = session_close(now.date())
+    if close is None:
+        return False, "not a trading session"
+    due = close + CAPTURE_DELAY
+    if now < due:
+        return False, f"too early: the session closes {close:%H:%M} ET, capture from {due:%H:%M} ET"
+    return True, ""
+
+
+def quoted_share(contracts: Sequence[Dict[str, Any]]) -> float:
+    """Share of contracts with a bid or an ask."""
+    if not contracts:
+        return 0.0
+    return sum(1 for c in contracts if (c.get("bid") or 0) > 0 or (c.get("ask") or 0) > 0) / len(contracts)
 
 
 def fetch_previous_session(conn, biz_date: date) -> Optional[Dict[str, Any]]:
@@ -657,16 +710,34 @@ def check_previous_session(conn, biz_date: date) -> Optional[str]:
 # Entry point
 # ---------------------------------------------------------------------------
 
-def run_etl(force: bool = False) -> Dict[str, Any]:
-    """Fetch, compute and persist one session's snapshot. Safe to re-run: everything upserts."""
-    # The guard is on the RUN date, not on biz_date. biz_date always snaps back to a real
+def run_etl(force: bool = False, now: Optional[datetime] = None) -> Dict[str, Any]:
+    """Fetch, compute and persist one session's snapshot. Safe to re-run: everything upserts.
+
+    Runs only when capture_due() says so (holidays, and the 14:00 ET trigger on a full day, skip), and
+    never writes a chain without live quotes, which would overwrite a good capture of the same day.
+    `force` skips both checks.
+    """
+    # The guard is on the RUN time, not on biz_date. biz_date always snaps back to a real
     # session, so testing it would never be False and the holiday skip would never fire.
+    now = now or datetime.now(timezone.utc)
     run_date = today_eastern()
-    if not force and not is_trading_session(run_date):
-        logger.info("%s is not an NYSE trading session - skipping", run_date)
-        return {"status": "skipped", "reason": "not a trading session", "run_date": str(run_date)}
+    if not force:
+        due, why = capture_due(now)
+        if not due:
+            logger.info("%s: %s - skipping", run_date, why)
+            return {"status": "skipped", "reason": why, "run_date": str(run_date)}
 
     payload = fetch_cboe_spx_raw()
+    share = quoted_share(payload.get("contracts") or [])
+    if not force and share < MIN_QUOTED_SHARE:
+        reason = (f"no live quotes: {share:.0%} of contracts have a bid or ask (Cboe has cleared the book); "
+                  "nothing written, so an earlier capture of this session stays intact")
+        close = session_close(run_date)
+        # expected on a half day's 17:00 ET run (the 14:00 run already captured it); on a full day it means
+        # the feed is broken, so fail: the job retries, and a failed execution is what alerting watches
+        expected = close is not None and close.hour < 16
+        logger.log(logging.INFO if expected else logging.ERROR, reason)
+        return {"status": "skipped" if expected else "failed", "reason": reason, "run_date": str(run_date)}
 
     # biz_date is resolved here as well as inside build_snapshot() so the carried-cycle read can
     # happen before the snapshot is built. Both calls are pure functions of the same timestamp,
@@ -707,7 +778,8 @@ def run_etl(force: bool = False) -> Dict[str, Any]:
 
     archive_uri = None
     try:
-        archive_uri = archive_to_gcs(biz_date, snap["all_rows"], os.environ.get("GCS_ARCHIVE_BUCKET", ""))
+        archive_uri = archive_to_gcs(biz_date, snap["all_rows"], os.environ.get("GCS_ARCHIVE_BUCKET", ""),
+                                     spot=snap["summary"]["spot"])
     except Exception as exc:
         # The archive is a nice-to-have; Postgres already has what the UI reads. Failing the
         # whole run here would turn a recoverable problem into a lost session.

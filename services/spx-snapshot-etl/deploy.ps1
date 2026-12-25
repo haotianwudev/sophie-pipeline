@@ -24,7 +24,7 @@ param (
     # also means a retry fetches byte-identical data rather than a slightly different snapshot.
     # It is still comfortably ahead of the Global Trading Hours session (~20:15 ET), whose thin
     # overnight quotes would misrepresent the close.
-    [string]$Schedule = "0 17 * * 1-5"
+    [string]$Schedule = "0 14,17 * * 1-5"  # 14:00 captures 13:00 half days; run_etl.capture_due picks the run
 )
 
 $ErrorActionPreference = "Stop"

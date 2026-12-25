@@ -22,8 +22,11 @@ CANONICAL_COLUMNS = [
     "biz_date", "root", "symbol", "expiration", "strike", "type", "dte",
     "bid", "ask", "last", "iv", "delta", "gamma", "theta", "vega", "rho",
     "volume", "open_interest", "theo", "change", "percent_change",
-    "prev_day_close", "last_trade_time", "source",
+    "prev_day_close", "last_trade_time", "underlying_price", "source",
 ]
+# underlying_price (added 2026-12-24): the SPX level the row's IV and greeks were computed with -- OptionsDX's
+# UNDERLYING_LAST, the SPX close the ThetaData solve used, Cboe's spot at capture. Readers use it instead of
+# joining a close by date. Filled for history by spx-option-snapshot/add_underlying_price.py.
 
 SOURCE_OPTIONSDX = "optionsdx"
 SOURCE_THETADATA_BACKFILL = "thetadata_backfill"
@@ -36,7 +39,13 @@ ROOT_SPX_UNSPLIT = "SPX_UNSPLIT"
 
 
 def write_canonical_chain(biz_date: date, rows: Sequence[Dict[str, Any]], out_root: pathlib.Path) -> pathlib.Path:
-    """Write one day's canonical-schema rows to out_root/year=/month=/day=/chain.parquet.
+    """Write one day's canonical-schema rows to out_root/year=/month=/day=/chain.parquet."""
+    return write_canonical_frame(biz_date, pd.DataFrame(rows), out_root)
+
+
+def write_canonical_frame(biz_date: date, df: pd.DataFrame, out_root: pathlib.Path) -> pathlib.Path:
+    """Write one day's DataFrame to out_root/year=/month=/day=/chain.parquet, in canonical column order (a
+    missing column is written as null).
 
     Atomic: written to a temporary file beside it, then moved into place, so a reader (a backtest) sees
     the old day or the new one, never half a file."""
@@ -44,7 +53,7 @@ def write_canonical_chain(biz_date: date, rows: Sequence[Dict[str, Any]], out_ro
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest_file = dest_dir / "chain.parquet"
 
-    df = pd.DataFrame(rows)
+    df = df.copy()
     for col in CANONICAL_COLUMNS:
         if col not in df.columns:
             df[col] = None

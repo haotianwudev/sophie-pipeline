@@ -133,6 +133,7 @@ def process_month_file(name: str, raw: pd.DataFrame) -> int:
                     "percent_change": None,
                     "prev_day_close": None,
                     "last_trade_time": None,
+                    "underlying_price": S,
                     "source": SOURCE_OPTIONSDX,
                 })
 

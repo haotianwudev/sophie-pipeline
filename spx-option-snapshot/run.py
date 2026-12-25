@@ -65,7 +65,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true",
                         help="fetch and compute, but write nothing")
     parser.add_argument("--force", action="store_true",
-                        help="run even when the date is not an NYSE trading session")
+                        help="run even when no capture is due (holiday, too early) or the chain has no live quotes")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

@@ -36,7 +36,9 @@ def parse_biz_date(path: pathlib.Path) -> date:
     return date(y, mo, d)
 
 
-def reshape_one(src_file: pathlib.Path) -> int:
+def reshape_one(src_file: pathlib.Path, spot: float | None = None) -> int:
+    """`spot`: the SPX close the backfill solved this day's IV with (backfill.fetch_spx_spot_history),
+    stored as underlying_price."""
     biz_date = parse_biz_date(src_file)
     df = pd.read_parquet(src_file)
 
@@ -64,6 +66,7 @@ def reshape_one(src_file: pathlib.Path) -> int:
         "percent_change": None,
         "prev_day_close": None,
         "last_trade_time": None,
+        "underlying_price": spot,
         "source": SOURCE_THETADATA_BACKFILL,
     })
 
@@ -73,11 +76,15 @@ def reshape_one(src_file: pathlib.Path) -> int:
 
 
 def main():
+    from backfill import fetch_spx_spot_history
+
     files = sorted(SRC_ROOT.glob("year=*/month=*/day=*/chain.parquet"))
     print(f"Found {len(files)} backfill chain files to reshape")
+    days = [parse_biz_date(f) for f in files]
+    spots = fetch_spx_spot_history(min(days).isoformat(), max(days).isoformat()) if days else {}
     total = 0
     for i, f in enumerate(files, 1):
-        n = reshape_one(f)
+        n = reshape_one(f, spots.get(parse_biz_date(f)))
         total += n
         if i % 50 == 0 or i == len(files):
             print(f"[{i}/{len(files)}] {f} -> {n} rows")

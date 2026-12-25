@@ -129,6 +129,22 @@ def unified_path(d: date) -> Path:
     return UNIFIED / f"year={d.year}" / f"month={d.month:02d}" / f"day={d.day:02d}" / "chain.parquet"
 
 
+def unified_source(d: date) -> Optional[str]:
+    """The `source` of the day published in the archive, or None when there is none."""
+    f = unified_path(d)
+    if not f.exists():
+        return None
+    src = pd.read_parquet(f, columns=["source"])["source"]
+    return str(src.iloc[0]) if len(src) else None
+
+
+def repaired(d: date) -> Optional[str]:
+    """The source a day was repaired from (e.g. ThetaData for a day the live capture missed or captured
+    after the close), or None. The sync never touches a repaired day."""
+    src = unified_source(d)
+    return src if src and src != SOURCE_CBOE_LIVE else None
+
+
 def _read_json(path: Path, default):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -145,10 +161,15 @@ def _write_json(path: Path, data) -> None:
 
 # ---- reshape and validate ------------------------------------------------------------------------
 
-def to_canonical(df: pd.DataFrame, biz_date: date) -> pd.DataFrame:
-    """A live Cboe chain file -> the canonical unified schema. Pure column mapping."""
+def to_canonical(df: pd.DataFrame, biz_date: date, spot: Optional[float] = None) -> pd.DataFrame:
+    """A live Cboe chain file -> the canonical unified schema. Pure column mapping.
+
+    underlying_price comes from the file (the ETL stores it from 2026-12-24) or else `spot`, the level the
+    ETL captured with the chain (spx_option_snapshot.spot)."""
     expiration = pd.to_datetime(df["expiration"]).dt.date
     out = pd.DataFrame({c: df[c] if c in df.columns else None for c in CANONICAL_COLUMNS})
+    if "underlying_price" not in df.columns or df["underlying_price"].isna().all():
+        out["underlying_price"] = spot
     out["biz_date"] = biz_date
     out["dte"] = expiration.map(lambda e: (e - biz_date).days)
     out["source"] = SOURCE_CBOE_LIVE
@@ -201,6 +222,19 @@ def spx_sessions(start: date, end: date) -> list[date]:
         conn.close()
 
 
+def snapshot_spots() -> dict[date, float]:
+    """Cboe's spot at each capture, as the live ETL stored it (Postgres spx_option_snapshot.spot)."""
+    from src.tools.api_db import get_db_connection
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT biz_date, spot FROM spx_option_snapshot WHERE spot IS NOT NULL")
+            return {r[0]: float(r[1]) for r in cur.fetchall()}
+    finally:
+        conn.close()
+
+
 # ---- the sync ------------------------------------------------------------------------------------
 
 def sync_live_chain(dry_run: bool = False, republish: bool = False,
@@ -215,7 +249,7 @@ def sync_live_chain(dry_run: bool = False, republish: bool = False,
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     status: dict = {"synced_at": started, "dry_run": dry_run, "ok": False, "auth_ok": True, "error": None,
                     "bucket_latest": None, "local_latest": None, "pulled": [], "changed": [],
-                    "published": [], "quarantined": {}, "capture_gaps": None, "notes": []}
+                    "published": [], "quarantined": {}, "repaired": {}, "capture_gaps": None, "notes": []}
     try:
         bucket = list_bucket()
     except SyncError as e:
@@ -260,14 +294,26 @@ def sync_live_chain(dry_run: bool = False, republish: bool = False,
         manifest[key] = {"md5": obj["md5"], "size": obj["size"],
                          "pulled_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
 
+    for d in list(to_publish):
+        src = repaired(d)
+        if src:
+            status["repaired"][d.isoformat()] = src
+            to_publish.remove(d)
+
     if dry_run:
         status["published"] = [d.isoformat() for d in to_publish]
         status["notes"].append("dry run: nothing written")
     else:
+        spots: dict = {}
+        if to_publish:
+            try:
+                spots = snapshot_spots()
+            except Exception as e:  # files from 2026-12-24 on carry their own spot
+                status["notes"].append(f"spot lookup failed, older days published without underlying_price: {e}")
         for d in to_publish:
             key = d.isoformat()
             recent = [v["rows"] for k, v in sorted(manifest.items()) if k < key and v.get("rows")][-20:]
-            df = to_canonical(pd.read_parquet(mirror_path(d)), d)
+            df = to_canonical(pd.read_parquet(mirror_path(d)), d, spots.get(d))
             problems = validate_day(df, d, recent)
             if problems:
                 status["quarantined"][key] = problems
@@ -286,19 +332,40 @@ def sync_live_chain(dry_run: bool = False, republish: bool = False,
         _write_json(MANIFEST, manifest)
 
     published = [date.fromisoformat(k) for k, v in manifest.items() if v.get("published")]
+    published += [date.fromisoformat(k) for k in status["repaired"]]
     status["local_latest"] = max(published).isoformat() if published else None
 
     if bucket:
         try:
             cal = (sessions or spx_sessions)(FIRST_LIVE_DAY, max(bucket))
-            status["capture_gaps"] = [s.isoformat() for s in cal if s not in bucket]
+            missing = [s for s in cal if s not in bucket]
+            for s in missing:
+                src = repaired(s)
+                if src:
+                    status["repaired"][s.isoformat()] = src
+            status["capture_gaps"] = [s.isoformat() for s in missing if not repaired(s)]
         except Exception as e:  # the calendar is a check, not a reason to fail the sync
             status["notes"].append(f"capture-gap check skipped: {e}")
 
     status["ok"] = (not status["quarantined"]) and not status["capture_gaps"]
+    status["summary"] = summary_line(status)
     if not dry_run:
         _write_json(STATUS, status)
     return status
+
+
+def summary_line(s: dict) -> str:
+    """One line for readers of sync_status.json (SOPHIE's dataset status convention: ok, summary, synced_at)."""
+    if s.get("error"):
+        return f"sync failed: {s['error'][:200]}"
+    parts = [f"local archive newest {s.get('local_latest')}, bucket newest {s.get('bucket_latest')}"]
+    if s.get("capture_gaps"):
+        parts.append(f"sessions never captured: {', '.join(s['capture_gaps'])}")
+    if s.get("quarantined"):
+        parts.append(f"quarantined: {', '.join(s['quarantined'])}")
+    if s.get("repaired"):
+        parts.append(f"repaired from another source: {', '.join(sorted(s['repaired']))}")
+    return "; ".join(parts)
 
 
 def last_status() -> dict:
@@ -322,6 +389,8 @@ def format_status(s: dict) -> str:
         lines.append(f"published: {s['published'][0]} .. {s['published'][-1]}")
     if s["changed"]:
         lines.append(f"CHANGED UPSTREAM (old copies in data/spx_chain_sync/superseded): {s['changed']}")
+    if s.get("repaired"):
+        lines.append("repaired from another source: " + ", ".join(f"{d} ({src})" for d, src in sorted(s["repaired"].items())))
     for day, why in s["quarantined"].items():
         lines.append(f"QUARANTINED {day}: {'; '.join(why)}")
     if s["capture_gaps"]:

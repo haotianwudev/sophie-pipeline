@@ -48,6 +48,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(sync, "list_bucket", listing)
     monkeypatch.setattr(sync, "_download", lambda name, dest: (downloads.append(name),
                                                                dest.write_bytes((bucket / name).read_bytes())))
+    monkeypatch.setattr(sync, "snapshot_spots", lambda: {D1: 6001.0, D2: 6002.0, D3: 6003.0})
     return put, downloads, tmp_path
 
 
@@ -66,6 +67,7 @@ def test_pulls_publishes_and_is_idempotent(world):
     out = pd.read_parquet(sync.unified_path(D2))
     assert list(out.columns) == CANONICAL_COLUMNS
     assert (out["source"] == "cboe_live").all() and (out["dte"] == 30).all() and (out["biz_date"] == D2).all()
+    assert (out["underlying_price"] == 6002.0).all()
     assert not list((tmp / "unified").rglob("*.tmp"))
 
     again = sync.sync_live_chain(sessions=sessions(D1, D2))
@@ -99,6 +101,8 @@ def test_capture_gap_and_quarantine(world):
     assert D3.isoformat() in s["quarantined"] and not sync.unified_path(D3).exists()
     assert (tmp / "sync_dir" / "quarantine" / f"{D3.isoformat()}.parquet").exists()
     assert "CAPTURE GAPS" in sync.format_status(s)
+    assert s["summary"].startswith("local archive newest") and "never captured: 2026-12-22" in s["summary"]
+    assert sync.last_status()["summary"] == s["summary"]
 
 
 def test_thin_day_and_duplicates_are_refused():
@@ -151,3 +155,35 @@ def test_a_day_without_quotes_is_quarantined_and_unpublished(world):
     s = sync.sync_live_chain(sessions=sessions(D1))
     assert "no live quotes" in s["quarantined"][D1.isoformat()][0]
     assert not sync.unified_path(D1).parent.exists() and s["local_latest"] is None
+
+
+def test_a_repaired_day_is_left_alone(world):
+    """A day the live capture missed or got wrong, repaired from ThetaData, is never replaced or removed,
+    and stops counting as a gap or a quarantine."""
+    from src.tools.spx_chain_schema import write_canonical_chain
+
+    put, _, _ = world
+    put(D1, live_chain(D1).assign(bid=0.0, ask=0.0))   # captured after the close
+    put(D3, live_chain(D3))
+    for d in (D1, D2):                                  # D2 never captured at all
+        fix = sync.to_canonical(live_chain(d), d).assign(source="thetadata_backfill")
+        write_canonical_chain(d, fix.to_dict(orient="records"), sync.UNIFIED)
+    s = sync.sync_live_chain(sessions=sessions(D1, D2, D3))
+    assert s["ok"] and s["quarantined"] == {} and s["capture_gaps"] == []
+    assert s["repaired"] == {D1.isoformat(): "thetadata_backfill", D2.isoformat(): "thetadata_backfill"}
+    assert (pd.read_parquet(sync.unified_path(D1))["bid"] > 0).all()
+    assert s["local_latest"] == D3.isoformat() and "repaired from another source" in sync.format_status(s)
+
+
+def test_spot_from_the_file_wins_and_a_failed_lookup_still_publishes(world, monkeypatch):
+    put, _, _ = world
+    put(D1, live_chain(D1).assign(underlying_price=5999.5))   # files written by the ETL from 2026-12-24
+    put(D2, live_chain(D2))
+
+    def down():
+        raise ConnectionError("db down")
+    monkeypatch.setattr(sync, "snapshot_spots", down)
+    s = sync.sync_live_chain(sessions=sessions(D1, D2))
+    assert s["published"] == [D1.isoformat(), D2.isoformat()] and any("spot lookup failed" in n for n in s["notes"])
+    assert (pd.read_parquet(sync.unified_path(D1))["underlying_price"] == 5999.5).all()
+    assert pd.read_parquet(sync.unified_path(D2))["underlying_price"].isna().all()

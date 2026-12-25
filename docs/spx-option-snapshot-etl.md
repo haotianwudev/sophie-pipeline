@@ -275,8 +275,18 @@ Storing both preserves that choice downstream — merging at ingest would destro
 ## 5. Schedule and timing
 
 ```
-0 17 * * 1-5     America/New_York
+0 14,17 * * 1-5     America/New_York
 ```
+
+**Two triggers, one capture a day** (since 2026-12-24). Each run asks `capture_due()`: a session is
+captured from 45 minutes after its NYSE close. On a full day (16:00 close) only the 17:00 run is due and
+the 14:00 run skips as "too early"; on a 13:00 ET half day the 14:00 run captures. Then
+`run_etl` refuses to write a chain where fewer than half the contracts have a bid or ask: Cboe clears the
+book some hours after the close, so a half day's 17:00 run sees IV and volume but no quotes, and writing
+it would overwrite the good 14:00 capture (GCS versioning is off). That refusal is a skip on a half day
+and a **failure** on a full day, where it means the feed is broken. Before this, both half days of 2026
+(11-27, 12-24) were captured with every bid and ask at 0; they were repaired from ThetaData
+(`spx-option-snapshot/repair_from_theta.py`).
 
 **17:00 ET**, chosen to sit inside a window where the chain is provably finished moving:
 
@@ -297,7 +307,7 @@ than a slightly different snapshot — so the job's retry is idempotent in *cont
 database semantics.
 
 Whatever time is chosen, it must never move — day-over-day comparability is the entire point of the
-series.
+series. (A half day is captured 45 minutes after *its* close, the same point in the session's life.)
 
 **`--schedule-timezone America/New_York` is not cosmetic.** A UTC cron drifts by an hour at each DST
 boundary, silently shifting the sample point twice a year with no error raised. Cloud Scheduler
