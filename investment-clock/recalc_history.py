@@ -9,7 +9,7 @@ The current month (date_trunc = today's month) is left unchanged — the regular
 ETL owns that row.
 
 Run once:
-    poetry run python investment-clock/recalc_history.py
+    uv run python investment-clock/recalc_history.py
 """
 
 import sys

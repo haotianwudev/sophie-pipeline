@@ -14,7 +14,7 @@ header inspected directly), so this is permanent, not a placeholder pending
 more digging.
 
 Usage:
-  poetry run python spx-option-snapshot/convert_optionsdx_unified.py
+  uv run python spx-option-snapshot/convert_optionsdx_unified.py
   (run from the sophie-option-research .venv, which already has py7zr+scipy+pyarrow:
    F:\\workspace\\sophie-option-research\\.venv\\Scripts\\python.exe spx-option-snapshot\\convert_optionsdx_unified.py)
 """

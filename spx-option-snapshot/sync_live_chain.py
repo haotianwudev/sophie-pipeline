@@ -1,8 +1,8 @@
 """Bring the local unified SPX chain archive up to date with the live GCS capture.
 
-    poetry run python spx-option-snapshot/sync_live_chain.py            # pull + publish new days
-    poetry run python spx-option-snapshot/sync_live_chain.py --dry-run  # show what would change
-    poetry run python spx-option-snapshot/sync_live_chain.py --republish  # re-reshape every live day
+    uv run python spx-option-snapshot/sync_live_chain.py            # pull + publish new days
+    uv run python spx-option-snapshot/sync_live_chain.py --dry-run  # show what would change
+    uv run python spx-option-snapshot/sync_live_chain.py --republish  # re-reshape every live day
 
 Exit code 0 when everything is in step, 1 when a day was quarantined, a session was never captured,
 or gcloud is not signed in. The logic lives in src/tools/spx_chain_sync.py (also used by the Sophie

@@ -23,7 +23,7 @@ then uses a human-in-the-loop workflow with Gemini Deep Research + Claude analys
 
 ```bash
 cd F:/workspace/sophie-pipeline
-poetry run python investment-clock/run.py
+uv run python investment-clock/run.py
 ```
 
 This does two things in one command:
@@ -99,7 +99,7 @@ sql/create_investment_clock_tables.sql   DB schema (run once to create tables)
 
 ```bash
 cd F:/workspace/sophie-pipeline
-poetry run python -c "
+uv run python -c "
 from src.tools.api_db import get_db_connection
 conn = get_db_connection()
 cur = conn.cursor()
@@ -121,5 +121,5 @@ Get a free key at: https://fred.stlouisfed.org/docs/api/api_key.html
 
 ```bash
 cd F:/workspace/sophie-pipeline
-poetry install
+uv sync
 ```

@@ -83,7 +83,7 @@ Not executed on 2026-09-20 (this session only read and dry-ran); taken from the 
 # 1. mirror the bucket (over-copies, but correct; keeps the year=/month= layout)
 gsutil -m rsync -r gs://sophie-option-archive/spx/chain F:\workspace\sophie-pipeline\data\live_daily_gcs
 # 2. reshape into the unified archive (reprocesses all live days; overwrites their day folders)
-poetry run python spx-option-snapshot/reshape_live_gcs_to_unified.py
+uv run python spx-option-snapshot/reshape_live_gcs_to_unified.py
 # 3. check the result: the research viewer's /data page should show the archive up to date
 ```
 

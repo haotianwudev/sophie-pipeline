@@ -379,13 +379,13 @@ allows 3 free jobs per month. Realistically $0, with GCS storage in the low cent
 
 ```powershell
 # Local, writes nothing — fastest way to check feed health and metric sanity
-poetry run python spx-option-snapshot/run.py --dry-run
+uv run python spx-option-snapshot/run.py --dry-run
 
 # Local, real write
-poetry run python spx-option-snapshot/run.py
+uv run python spx-option-snapshot/run.py
 
 # Force a run on a non-session date (weekend/holiday testing)
-poetry run python spx-option-snapshot/run.py --dry-run --force
+uv run python spx-option-snapshot/run.py --dry-run --force
 
 # In the cloud
 gcloud run jobs execute spx-snapshot-etl --region us-central1

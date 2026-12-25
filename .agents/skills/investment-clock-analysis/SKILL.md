@@ -52,6 +52,6 @@ Phase -> Asset mapping for reference:
 
 ## Step 5: Save to Database
 1. Execute the insertion script using the `run_command` tool:
-   `poetry run python F:\workspace\sophie-pipeline\investment-clock\insert_evaluation.py F:\workspace\sophie-pipeline\investment-clock\prompts\eval_{biz_date}.json --date {biz_date}`
+   `uv run python F:\workspace\sophie-pipeline\investment-clock\insert_evaluation.py F:\workspace\sophie-pipeline\investment-clock\prompts\eval_{biz_date}.json --date {biz_date}`
 2. Make sure the `Cwd` for the `run_command` is `F:\workspace\sophie-pipeline`.
 3. Once successful, print a nicely formatted summary of the evaluation for the user (Date, Final Phase, Confidence, Best Asset, and a brief summary).

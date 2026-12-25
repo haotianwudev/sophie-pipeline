@@ -5,7 +5,7 @@ Step 2: Generate Gemini Deep Research prompt and save to investment-clock/prompt
 
 Usage:
     cd F:/workspace/sophie-pipeline
-    poetry run python investment-clock/run.py
+    uv run python investment-clock/run.py
 """
 
 import sys

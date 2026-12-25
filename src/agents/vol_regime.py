@@ -105,7 +105,7 @@ def load_prices_from_db(tickers=("SPX", "VIX")) -> pd.DataFrame:
     if df.empty:
         raise SystemExit(
             "No SPX/VIX rows in `prices`. Backfill first:\n"
-            "  poetry run python src/upload/raw_data_table_uploader.py "
+            "  uv run python src/upload/raw_data_table_uploader.py "
             "--tickers SPX,VIX --table prices --start-date 2000-01-01"
         )
 

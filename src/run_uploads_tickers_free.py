@@ -50,17 +50,17 @@ def main():
     
     tickers_str = ",".join(tickers)
     commands = [
-        ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "company_facts"],
-        ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "prices"],
-        ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "company_news"],
-        #["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "company_news_alphavantage"],
-        ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "financial_metrics"],
-        ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "insider_trades"],
-        ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "line_items"],
-        ["poetry", "run", "python", "src/upload/analysis_table_uploader.py", "--tickers", tickers_str],
-        ["poetry", "run", "python", "src/upload/sophie_analysis_table_uploader.py", "--tickers", tickers_str],
-        ["poetry", "run", "python", "investment-clock/run.py"],
-        ["poetry", "run", "python", "quant-trending/run.py"],
+        [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "company_facts"],
+        [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "prices"],
+        [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "company_news"],
+        #[sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "company_news_alphavantage"],
+        [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "financial_metrics"],
+        [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "insider_trades"],
+        [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "line_items"],
+        [sys.executable, "src/upload/analysis_table_uploader.py", "--tickers", tickers_str],
+        [sys.executable, "src/upload/sophie_analysis_table_uploader.py", "--tickers", tickers_str],
+        [sys.executable, "investment-clock/run.py"],
+        [sys.executable, "quant-trending/run.py"],
     ]
 
     for i, cmd in enumerate(commands, 1):

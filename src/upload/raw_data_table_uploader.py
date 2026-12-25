@@ -10,7 +10,7 @@ The various service modules can then access this data from the cache and databas
 make API calls directly. This script is responsible for populating the database with all financial data.
 
 Example usage:
-    poetry run python src/load_financial_data.py --tickers AAPL,MSFT,NVDA
+    uv run python src/load_financial_data.py --tickers AAPL,MSFT,NVDA
 """
 
 import argparse

@@ -6,8 +6,8 @@ snapshot). This reuses the gap backfill unchanged (backfill.download_raw_chains 
 process_backfill, IV and greeks solved locally) and its reshape (reshape_backfill_to_unified),
 pointed at a separate work folder, then publishes only the requested days:
 
-    poetry run python spx-option-snapshot/repair_from_theta.py 2026-10-30 2026-11-27 2026-11-30 2026-12-24
-    poetry run python spx-option-snapshot/repair_from_theta.py --from-sync-status   # the days the last sync flagged
+    uv run python spx-option-snapshot/repair_from_theta.py 2026-10-30 2026-11-27 2026-11-30 2026-12-24
+    uv run python spx-option-snapshot/repair_from_theta.py --from-sync-status   # the days the last sync flagged
 
 Needs the ThetaData Terminal on localhost:25503 (see the spx-option-backfill skill). Writes nothing to
 Postgres. Repaired days carry source='thetadata_backfill', and the live sync (src/tools/spx_chain_sync.py)

@@ -129,9 +129,9 @@ gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=vo
 Locally:
 
 ```powershell
-poetry run python vol-regime/run.py                 # daily trailing window
-poetry run python vol-regime/run.py --full          # rebuild all history
-poetry run python vol-regime/run.py --skip-prices   # signals only
+uv run python vol-regime/run.py                 # daily trailing window
+uv run python vol-regime/run.py --full          # rebuild all history
+uv run python vol-regime/run.py --skip-prices   # signals only
 ```
 
 `deploy.ps1` routes every gcloud call through `Invoke-Step`, which checks `$LASTEXITCODE`.

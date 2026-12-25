@@ -8,8 +8,8 @@ Both steps are idempotent, so re-running after a missed day just backfills it.
 
 Usage:
     cd F:/workspace/sophie-pipeline
-    poetry run python vol-regime/run.py              # daily: trailing window
-    poetry run python vol-regime/run.py --full       # rebuild all history
+    uv run python vol-regime/run.py              # daily: trailing window
+    uv run python vol-regime/run.py --full       # rebuild all history
 """
 
 import argparse
@@ -35,7 +35,7 @@ def refresh_prices() -> None:
     """Refresh SPX/VIX daily bars in `prices`.
 
     Calls upload_prices() directly rather than shelling out to
-    `poetry run python src/upload/raw_data_table_uploader.py --table prices`. That CLI resolves
+    `uv run python src/upload/raw_data_table_uploader.py --table prices`. That CLI resolves
     to this same function via TABLE_UPLOAD_CONFIG, so the work is identical, but the subprocess
     form assumed a Poetry environment on PATH -- which a container does not have -- and dragged
     in the uploader's full import surface (company facts, news, insider trades, line items) for

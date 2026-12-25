@@ -1,6 +1,6 @@
 """
 Quant Trending runner.
-Usage: cd F:/workspace/sophie-pipeline && poetry run python quant-trending/run.py
+Usage: cd F:/workspace/sophie-pipeline && uv run python quant-trending/run.py
 """
 
 import sys

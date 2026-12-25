@@ -55,7 +55,7 @@ def load_historical_chain(
 ) -> pd.DataFrame:
     if not _pyarrow_available():
         raise HistoricalChainUnavailable(
-            "Historical chains unavailable: pyarrow is not installed. Run `poetry add pyarrow`."
+            "Historical chains unavailable: pyarrow is not installed. Run `uv add pyarrow`."
         )
     if not chain_dir.exists():
         raise HistoricalChainUnavailable(f"Historical chains unavailable: path {chain_dir} not found.")

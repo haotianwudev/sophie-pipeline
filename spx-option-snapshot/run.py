@@ -1,8 +1,8 @@
 """
 Runner for the SPX option-chain snapshot ETL.
 
-Local:       poetry run python spx-option-snapshot/run.py
-Dry run:     poetry run python spx-option-snapshot/run.py --dry-run
+Local:       uv run python spx-option-snapshot/run.py
+Dry run:     uv run python spx-option-snapshot/run.py --dry-run
 Cloud Run:   this file is the job's entry point (see services/spx-snapshot-etl/)
 
 --dry-run fetches and computes everything but touches neither Postgres nor GCS, which makes it

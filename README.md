@@ -1,1 +1,21 @@
 # SOPHIE ETL
+
+## Environment (uv)
+
+Python packages are managed by **uv** (since 2026-12-24; Poetry before): `pyproject.toml` (`[project]`), `uv.lock`
+and the repo's own `.venv` (Python 3.12).
+
+```bash
+uv sync                                   # create / refresh .venv from uv.lock (dev group included)
+uv run python <script>                    # run anything in it, e.g. uv run python spx-option-snapshot/sync_live_chain.py --dry-run
+.venv/Scripts/python.exe -m pytest -q test   # the offline suite
+uv add <pkg> / uv lock --upgrade-package <pkg>   # dependencies: always through uv, commit uv.lock
+```
+
+- sophie-code (SOPHIE) is an editable path dependency (`../sophie-code`); `sophie-data.cmd` starts SOPHIE in this
+  environment, with the Sophie data plugin (`sophie_agent/deep/plugin.py`).
+- The scheduled tasks (`sophie-pipeline-upload`, `sophie-spx-chain-sync`) run `.venv\Scripts\python.exe` directly.
+  The upload runner starts each step with the same interpreter (`sys.executable`).
+- Cloud images (`Dockerfile`, `services/*/`) install from their own `requirements.txt`; uv does not change them.
+- `numpy<2` and the other caps carried over from Poetry. `polygon-api-client` caps `certifi`, which keeps
+  `deepagents` below the release that needs `certifi>=2026.10`; uv resolves that by itself (0.7.32 today).

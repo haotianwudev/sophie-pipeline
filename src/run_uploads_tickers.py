@@ -46,7 +46,7 @@ def main():
     # First run insider_trades for all tickers
     logger.info("Processing insider_trades for all tickers")
     line_items_cmd = [
-        "poetry", "run", "python", "src/upload/raw_data_table_uploader.py",
+        sys.executable, "src/upload/raw_data_table_uploader.py",
         "--tickers", ",".join(tickers),
         "--table", "line_items"
     ]
@@ -54,7 +54,7 @@ def main():
 
     # logger.info("Processing company_news_alphavantage for all tickers")
     # company_news_alphavantage_cmd = [
-    #     "poetry", "run", "python", "src/upload/raw_data_table_uploader.py",
+    #     sys.executable, "src/upload/raw_data_table_uploader.py",
     #     "--tickers", ",".join(tickers),
     #     "--table", "company_news_alphavantage"
     # ]
@@ -65,13 +65,13 @@ def main():
         logger.info(f"Starting processing for ticker: {ticker}")
         
         commands = [
-            ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "company_facts"],
-            ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "prices"],
-            ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "company_news"],
-            ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "financial_metrics"],
-            ["poetry", "run", "python", "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "insider_trades"],
-            ["poetry", "run", "python", "src/upload/analysis_table_uploader.py", "--tickers", ticker],
-            ["poetry", "run", "python", "src/upload/sophie_analysis_table_uploader.py", "--tickers", ticker]
+            [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "company_facts"],
+            [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "prices"],
+            [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "company_news"],
+            [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "financial_metrics"],
+            [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", ticker, "--table", "insider_trades"],
+            [sys.executable, "src/upload/analysis_table_uploader.py", "--tickers", ticker],
+            [sys.executable, "src/upload/sophie_analysis_table_uploader.py", "--tickers", ticker]
         ]
 
         for i, cmd in enumerate(commands, 1):

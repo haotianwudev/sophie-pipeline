@@ -14,7 +14,7 @@ source's IV and greeks were computed with, so price and greeks stay consistent:
     # 1. read the spots (OptionsDX needs the raw .7z archives and the research repo's venv for py7zr)
     F:\\workspace\\sophie-option-research\\.venv\\Scripts\\python.exe spx-option-snapshot\\add_underlying_price.py spots
     # 2. write the column into every archive day (atomic per file; safe to re-run)
-    poetry run python spx-option-snapshot/add_underlying_price.py apply
+    uv run python spx-option-snapshot/add_underlying_price.py apply
 
 Spots are cached in data/spx_chain_sync/spots/<source>.parquet (date, underlying_price), so `apply`
 needs neither the archives nor the network. New days get the column from their writers directly.
