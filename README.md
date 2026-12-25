@@ -19,3 +19,7 @@ uv add <pkg> / uv lock --upgrade-package <pkg>   # dependencies: always through 
 - Cloud images (`Dockerfile`, `services/*/`) install from their own `requirements.txt`; uv does not change them.
 - `numpy<2` and the other caps carried over from Poetry. `polygon-api-client` caps `certifi`, which keeps
   `deepagents` below the release that needs `certifi>=2026.10`; uv resolves that by itself (0.7.32 today).
+
+## Plans
+
+- `docs/plans/sophie-plugin.md`: the pipeline as a SOPHIE plugin she can control from any window (design).
