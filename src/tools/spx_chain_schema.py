@@ -5,6 +5,7 @@ live Cboe ETL (2026-08-21+). See the spx-option-chain-unify skill for the full
 rationale behind each column and the methodology seams between sources.
 """
 
+import os
 import pathlib
 from datetime import date
 from typing import Any, Dict, Sequence
@@ -35,7 +36,10 @@ ROOT_SPX_UNSPLIT = "SPX_UNSPLIT"
 
 
 def write_canonical_chain(biz_date: date, rows: Sequence[Dict[str, Any]], out_root: pathlib.Path) -> pathlib.Path:
-    """Write one day's canonical-schema rows to out_root/year=/month=/day=/chain.parquet."""
+    """Write one day's canonical-schema rows to out_root/year=/month=/day=/chain.parquet.
+
+    Atomic: written to a temporary file beside it, then moved into place, so a reader (a backtest) sees
+    the old day or the new one, never half a file."""
     dest_dir = out_root / f"year={biz_date.year}" / f"month={biz_date.month:02d}" / f"day={biz_date.day:02d}"
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest_file = dest_dir / "chain.parquet"
@@ -47,5 +51,7 @@ def write_canonical_chain(biz_date: date, rows: Sequence[Dict[str, Any]], out_ro
     df = df[CANONICAL_COLUMNS]
 
     table = pa.Table.from_pandas(df, preserve_index=False)
-    pq.write_table(table, dest_file, compression="snappy")
+    tmp = dest_dir / "chain.parquet.tmp"
+    pq.write_table(table, tmp, compression="snappy")
+    os.replace(tmp, dest_file)
     return dest_file

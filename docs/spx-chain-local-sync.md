@@ -1,8 +1,26 @@
 # Keeping the local SPX chain archive in sync with the live capture
 
-**Status: design only — not built.** Written 2026-09-20 after investigating why the local archive was six
-sessions behind. Nothing here changes the ETL, the bucket or the local archive. Every fact in section 2 was
-checked that day with read-only commands (listed alongside), so it can be re-checked rather than trusted.
+**Status: built 2026-12-24** as `src/tools/spx_chain_sync.py` (`sync_live_chain()`), run by
+`spx-option-snapshot/sync_live_chain.py [--dry-run] [--republish]` and by SOPHIE through the data plugin's
+`spx_chain_status` / `spx_chain_sync` tools (`sophie_agent/deep/plugin.py`); tests in `test/test_spx_chain_sync.py`.
+Not yet scheduled (section 4 item 7) and not yet shown in the viewer (item 8). Built as designed below, except:
+
+- **Bookkeeping lives in `data/spx_chain_sync/`** (`manifest.json`, `sync_status.json`, `superseded/`,
+  `quarantine/`), not in `spx_chain_unified/_control/`: SOPHIE reads every `*.parquet` under the archive and
+  fingerprints every file in it, so a status file there would change the fingerprint on every sync and invalidate
+  cached runs.
+- **The calendar is Postgres `prices` (SPX)**, which the daily price ETL keeps current, rather than a copy of the
+  viewer's NYSE calendar; when the database is unreachable the gap check is skipped with a note.
+- **A day with no live quotes is quarantined** (under 50% of contracts with a bid or ask). Found on the first run:
+  the 13:00 ET half days 2026-11-27 and 2026-12-24 were captured at 17:00 ET, after Cboe cleared the book, so
+  every bid and ask is 0. The capture job needs an early-close time on half days.
+- `write_canonical_chain` now writes atomically (temp file + `os.replace`) for every writer.
+
+First run (2026-12-24): archive brought from 2026-09-10 to 2026-12-23; capture gaps 2026-10-30 and 2026-11-30
+(the ETL did not run; Postgres has neither day either).
+
+The rest of this document is the original design (2026-09-20). Every fact in section 2 was checked that day
+with read-only commands (listed alongside), so it can be re-checked rather than trusted.
 
 Owner of the local archive and its schema writer: this repo (`src/tools/spx_chain_schema.py`,
 `spx-option-snapshot/`). Consumers: `sophie-option-research` (backtests, and its viewer's `/data` page).

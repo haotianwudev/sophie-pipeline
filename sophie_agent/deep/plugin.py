@@ -13,6 +13,10 @@ The core is reached only through that one-node graph, never by giving SOPHIE the
 core keeps owning point-in-time correctness and the bulk-result store, and SOPHIE's context pays one
 line per subagent instead of ~35 tool schemas.
 
+It also gives SOPHIE two tools of her own for the local SPX chain archive her `spx_chain` dataset reads
+(data/spx_chain_unified): `spx_chain_status` (read-only) and `spx_chain_sync` (asks first), both over
+src/tools/spx_chain_sync.py.
+
 Registered as the `sophie` entry point in the `sophie_code.plugins` group (pyproject.toml), so it
 loads whenever sophie-code runs inside this repo's environment: see `sophie-data.cmd`.
 """
@@ -24,6 +28,7 @@ from datetime import date
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.tools import tool
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, MessagesState, StateGraph
 from sophie_code import Plugin, PluginContext
@@ -45,6 +50,45 @@ CORE_SUBAGENTS: dict[str, str] = {
 PROMPT = """## Sophie data
 For the Sophie wiki, market data (SQL/GraphQL), live or historical SPX option chains, strategy legs and pricing, or backtest results, delegate with the `task` tool to a core agent. They hold the data tools; you do not. Never invent numbers they did not return.
 {subagents}"""
+
+CHAIN_PROMPT = """## SPX chain archive
+The `spx_chain` dataset is the local unified archive (2010 to the last sync); the live capture lands in GCS each session around 17:05 ET. Before a backtest that needs recent days, call `spx_chain_status`; when the local archive is behind the bucket, call `spx_chain_sync`."""
+
+# what to tell the model after each outcome (every tool reply says what comes next)
+_NEXT_OK = "Next: the spx_chain dataset now reads these days; rerun a backtest with force=True if it used older data."
+_NEXT_AUTH = "Next: open_terminal('gcloud auth login'), ask the user to sign in and say when done, then sync again."
+_NEXT_GAPS = ("Next: capture gaps are sessions the ETL never recorded; tell the user. They can be backfilled from "
+              "ThetaData (sophie-pipeline's spx-option-backfill skill). Quarantined days need a person to look.")
+
+
+def _chain_next(s: dict) -> str:
+    if not s.get("auth_ok", True):
+        return _NEXT_AUTH
+    if s.get("error"):
+        return "Next: report the error to the user."
+    return _NEXT_GAPS if (s.get("capture_gaps") or s.get("quarantined")) else _NEXT_OK
+
+
+def chain_tools() -> list:
+    from src.tools.spx_chain_sync import format_status, last_status, sync_live_chain
+
+    @tool
+    def spx_chain_status() -> str:
+        """How current the local SPX option chain archive (the spx_chain dataset) is: the last sync, the newest
+        day in GCS vs locally, capture gaps. Read-only; does not contact GCS."""
+        s = last_status()
+        return format_status(s) + "\nNext: call spx_chain_sync to bring it up to date."
+
+    @tool
+    def spx_chain_sync(dry_run: bool = False) -> str:
+        """Pull new SPX option chain days from the live GCS capture into the local unified archive (the spx_chain
+        dataset): only new or changed days, MD5-verified, validated, published atomically. Safe to repeat.
+        dry_run=True lists what would change and writes nothing. Takes about 30 s."""
+        s = sync_live_chain(dry_run=dry_run)
+        return f"{format_status(s)}\n{_chain_next(s)}"
+
+    return [spx_chain_status, spx_chain_sync]
+
 
 # One runtime per as_of date for the life of the process, so a /model switch keeps the
 # DataFrameStore and the usage counters.
@@ -122,7 +166,10 @@ def load(ctx: PluginContext) -> Plugin:
     return Plugin(
         name="sophie-data",
         subagents=subagents,
-        prompt=PROMPT.format(subagents="\n".join(lines)),
+        # point-in-time mode gets no archive tools: the archive holds days past as_of
+        tools=[] if ctx.as_of else chain_tools(),
+        ask_before=[] if ctx.as_of else ["spx_chain_sync"],
+        prompt=PROMPT.format(subagents="\n".join(lines)) + ("" if ctx.as_of else "\n\n" + CHAIN_PROMPT),
         # In point-in-time mode the shell could read raw parquet chains past as_of, which is what
         # the core's clamp exists to prevent.
         disable_shell=bool(ctx.as_of),
