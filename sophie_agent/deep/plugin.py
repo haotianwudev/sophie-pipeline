@@ -140,6 +140,27 @@ def _runtime(as_of: str | None) -> AgentRuntime:
     return _RUNTIMES[as_of]
 
 
+def core_agent(name: str, llm, model_name: str, as_of: str | None = None) -> SophieAgent:
+    """One core Sophie agent (`sophie-core`, `option-strategist`, `quant`) on SOPHIE's model object: one local
+    model, one context size (a second model with a different context makes a local server reload weights on every
+    hand-off). Shared by the subagents below and the one-shot `python -m sophie_agent.ask`."""
+    if name not in CORE_SUBAGENTS:
+        raise ValueError(f"no core agent {name!r}; agents: {', '.join(CORE_SUBAGENTS)}")
+    runtime = _runtime(as_of)
+    profile = get_profile(CORE_SUBAGENTS[name])
+    return SophieAgent(
+        default_context=runtime.root_context(),
+        toolkits=runtime.build_toolkits(profile),
+        model_name=model_name,
+        config=runtime.config,
+        system_prompt=profile.system_prompt,
+        answer_model=profile.answer_model,
+        name=profile.key,
+        max_iterations=profile.max_iterations,
+        llm=llm,
+    )
+
+
 def load(ctx: PluginContext) -> Plugin:
     from deepagents import CompiledSubAgent
 
@@ -147,19 +168,7 @@ def load(ctx: PluginContext) -> Plugin:
     subagents, lines = [], []
     for name, key in CORE_SUBAGENTS.items():
         profile = get_profile(key)
-        # The core shares SOPHIE's model object: one local model, one context size. A second model
-        # with a different context makes a local server reload weights on every hand-off.
-        core = SophieAgent(
-            default_context=runtime.root_context(),
-            toolkits=runtime.build_toolkits(profile),
-            model_name=ctx.settings.model,
-            config=runtime.config,
-            system_prompt=profile.system_prompt,
-            answer_model=profile.answer_model,
-            name=profile.key,
-            max_iterations=profile.max_iterations,
-            llm=ctx.llm,
-        )
+        core = core_agent(name, ctx.llm, ctx.settings.model, ctx.as_of)
         subagents.append(CompiledSubAgent(name=name, description=profile.description, runnable=_core_graph(core, runtime)))
         lines.append(f"- `{name}`: {profile.description}")
 

@@ -1,0 +1,65 @@
+# The pipeline's jobs: the one list of what it runs, read by SOPHIE's pipeline plugin (plugin/), its tests
+# (test/test_jobs.py) and the docs. A new ETL is one entry here. Commands run with this repo's .venv python,
+# with the repo root as the working directory.
+#
+#   about      what the job does, in one line
+#   run        the script and its arguments for a real run
+#   dry_run    the same with nothing written (omit when the script has no dry run)
+#   writes     local (files here) | postgres (what the Sophie website and app read) | cloud (runs on Cloud Run)
+#   overwrites what a real run replaces, said in the approval SOPHIE asks for (and checked: she must repeat it)
+#   status     a status file in the Dataset.status shape (ok, summary, synced_at), when the job writes one
+#   log        where its scheduled run logs
+#   task       the Windows scheduled task that runs it (the user's; SOPHIE never changes it)
+#   takes      how long a real run takes, roughly
+#   timeout    seconds before a run is stopped (default 3600)
+
+[jobs.spx-chain-sync]
+about = "pull new SPX option chain days from the GCS capture into the local unified archive (the spx_chain dataset)"
+run = ["spx-option-snapshot/sync_live_chain.py"]
+dry_run = ["spx-option-snapshot/sync_live_chain.py", "--dry-run"]
+writes = "local"
+overwrites = "the local SPX chain archive data/spx_chain_unified (new or changed days only, MD5-verified, atomic)"
+status = "data/spx_chain_sync/sync_status.json"
+log = "data/spx_chain_sync/scheduler.log"
+task = "sophie-spx-chain-sync"
+takes = "30 s"
+timeout = 900
+
+[jobs.weekly-upload]
+about = "free-ticker uploads (AAPL, MSFT, NVDA: facts, prices, news, metrics, insider trades, line items), their analyses, the investment clock and quant trending"
+run = ["src/run_uploads_tickers_free.py"]
+writes = "postgres"
+overwrites = "Postgres tables company_facts, prices, company_news, financial_metrics, insider_trades, line_items, the analysis tables, investment_clock_data, quant_trending_items"
+log = "scheduler.log"
+task = "sophie-pipeline-upload"
+takes = "40 min"
+timeout = 7200
+
+[jobs.investment-clock]
+about = "FRED data through the HP filter into investment_clock_data, then a new Gemini Deep Research prompt"
+run = ["investment-clock/run.py"]
+writes = "postgres"
+overwrites = "Postgres table investment_clock_data (upsert) and a prompt file in investment-clock/prompts/"
+takes = "2 min"
+
+[jobs.quant-trending]
+about = "the quant trending items (papers, repos, posts) into quant_trending_items"
+run = ["quant-trending/run.py"]
+writes = "postgres"
+overwrites = "Postgres table quant_trending_items (upsert)"
+takes = "5 min"
+
+[jobs.vol-regime]
+about = "SPX and VIX daily bars (trailing window) and the VRP / volatility regime signals"
+run = ["vol-regime/run.py"]
+writes = "postgres"
+overwrites = "Postgres tables prices (SPX, VIX rows, trailing window) and vol_regime_data (upsert)"
+takes = "1 min"
+
+[jobs.spx-snapshot]
+about = "the daily SPX option chain snapshot ETL (Cboe feed -> Postgres + GCS); runs on Cloud Run after the close"
+run = ["spx-option-snapshot/run.py"]
+dry_run = ["spx-option-snapshot/run.py", "--dry-run"]
+writes = "cloud"
+overwrites = "the Cloud Run job's Postgres rows and GCS objects (not run from here)"
+takes = "1 min"

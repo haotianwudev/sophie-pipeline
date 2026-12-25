@@ -22,4 +22,5 @@ uv add <pkg> / uv lock --upgrade-package <pkg>   # dependencies: always through 
 
 ## Plans
 
-- `docs/plans/sophie-plugin.md`: the pipeline as a SOPHIE plugin she can control from any window (design).
+- `docs/plans/sophie-plugin.md`: the pipeline as a SOPHIE plugin she can control from any window. Built: `jobs.toml`
+  (the job registry), `plugin/` (the `pipeline` plugin, SOPHIE's `pipeline` extra) and `python -m sophie_agent.ask`.

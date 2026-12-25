@@ -1,6 +1,6 @@
 # Plan: sophie-pipeline as a SOPHIE plugin that SOPHIE can control
 
-Status: design, 2026-12-24, with the user's decisions (end of file); nothing is built yet. It follows the Poetry → uv switch (this repo, commit 880b419) and
+Status: steps 1-5 built 2026-12-24 (`jobs.toml`, `sophie_agent/ask.py`, `plugin/` 0.1.0: tools, `/pipeline`, the Pipeline tab); step 6 is in sophie-code. The user's decisions are at the end of this file. It follows the Poetry → uv switch (this repo, commit 880b419) and
 sophie-code's plugin kit (v0.28.x, `PLUGIN_API` 1). Read sophie-code's `docs/DESIGN.md` §0 first; its rules apply.
 
 ## Why
@@ -80,7 +80,7 @@ ETL. The snapshot ETL runs on Cloud Run: `writes = "cloud"`, and only its status
 |---|---|---|
 | `pipeline_status()` | read | Every job: its status file (`ok`, `summary`, when), the scheduled task's last run, result and next run (`schtasks /query`), and the log's last error line. Then the next step |
 | `pipeline_logs(job, lines=80)` | read | The tail of a job's log |
-| `pipeline_run(job, dry_run=True)` | dry run: at once; a real run of a `local` or `postgres` job: asks first (a `postgres` approval names what it overwrites); `cloud` jobs are not run from here | Runs the job's command with the pipeline's python in a subprocess, under a per-job lock file, so it never overlaps the scheduled run. Captures the output to `logs/sophie-<job>-<time>.log`. Returns the status file after the run |
+| `pipeline_dry_run(job)` / `pipeline_run(job, overwrites)` | dry run: at once; a real run of a `local` or `postgres` job: asks first (a `postgres` approval names what it overwrites); `cloud` jobs are not run from here | Runs the job's command with the pipeline's python in a subprocess, under a per-job lock file, so it never overlaps the scheduled run. Captures the output to `logs/sophie-<job>-<time>.log`. Returns the status file after the run |
 | `pipeline_ask(agent, task)` | read | One question to a core Sophie agent (`sophie-core`, `option-strategist`, `quant`) in the pipeline's env: `python -m sophie_agent.ask --agent <a> --json`, the same profiles the `sophie-data` window uses. The answer comes back as text; the core keeps its point-in-time clamp |
 
 - **`/pipeline`**: the jobs as a numbered list (status, last run). A number shows a job's card: what it does,
