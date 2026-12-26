@@ -158,8 +158,7 @@ class OptionChainToolkit(SophieToolkit):
             "when needed. Never confuse the two sources in one analysis without saying so.\n\n"
             "Resolving a position: list_strategy_presets() for the 20 preset ids, then "
             "build_strategy() to price one against a real chain — it does all the payoff/Greeks "
-            "arithmetic itself, never compute those numbers yourself. ONLY 'iron_condor' is "
-            "backtest-derived (0.10-delta wings / 0.16-delta shorts, from sophie-option-research's "
-            "real iron_condor_45dte.yaml); every other preset's deltas are conventional retail "
-            "defaults — always state which applies."
+            "arithmetic itself, never compute those numbers yourself. No preset is backtested right "
+            "now (the old iron_condor study was removed in the 2026-12-26 research reset): every "
+            "preset's deltas are conventional retail defaults — say so."
         )

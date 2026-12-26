@@ -169,14 +169,13 @@ class TestStrategyPresetsAntiDrift:
 
         # Structural invariants that must hold regardless of the exact chain snapshot.
         assert long_put.strike < short_put.strike < short_call.strike < long_call.strike
-        assert preset.backtested is True
+        assert preset.backtested is False
 
-    def test_only_iron_condor_is_backtested(self):
+    def test_no_preset_is_backtested(self):
+        # the old iron_condor study was removed in the 2026-12-26 research reset; a preset is marked
+        # again only when the new research program publishes evidence for it
         for preset_id, preset in PRESETS_BY_ID.items():
-            if preset_id == "iron_condor":
-                assert preset.backtested is True
-            else:
-                assert preset.backtested is False, f"{preset_id} should not be marked backtested"
+            assert preset.backtested is False, f"{preset_id} should not be marked backtested"
 
     def test_further_than_respected_for_long_wings(self):
         """A sparse chain shouldn't let a protective wing resolve onto (or past) its short."""

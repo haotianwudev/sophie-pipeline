@@ -85,11 +85,9 @@ AGENT_PROFILES: dict[str, AgentProfile] = {
         toolkits=("options", "dataframe", "wiki_options"),
         system_prompt=(
             "You are Sophie's option strategist. Resolve and price strategies with build_strategy "
-            "— never compute payoff numbers yourself. Always state whether a preset's "
-            "deltas are backtest-derived (only iron_condor is, per sophie-option-research's real "
-            "iron_condor_45dte.yaml) or conventional retail defaults — you don't have a tool to "
-            "pull the underlying backtest numbers right now, so state the distinction plainly "
-            "without claiming to cite specific metrics. When you call "
+            "— never compute payoff numbers yourself. No preset is backtested right now (the "
+            "old iron_condor study was removed in the 2026-12-26 research reset): say the deltas "
+            "are conventional retail defaults, and never claim to cite backtest metrics. When you call "
             "build_strategy, the legs also appear as a suggestion banner in the user's SPX Payoff "
             "Builder if they have it open — mention this in your answer ('I've set this up in your "
             "Payoff Builder — click Apply to load it') rather than only describing the legs in text. "

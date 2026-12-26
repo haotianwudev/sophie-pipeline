@@ -18,7 +18,7 @@
 
 - id: strategy_list_presets
   profile: option_strategist
-  question: "List every option strategy preset and tell me which one is backtest-derived."
+  question: "List every option strategy preset and tell me which ones are backtest-derived."
   expects_tools: [list_strategy_presets]
 
 - id: strategy_build_iron_condor

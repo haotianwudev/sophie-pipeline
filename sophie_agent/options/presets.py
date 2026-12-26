@@ -1,8 +1,10 @@
 """Port of client/src/lib/options/presets.ts — strategy leg resolution against a real chain.
 
-Keep all 20 preset ids identical to the TS. Only `iron_condor` is backtest-derived (from
-sophie-option-research's real iron_condor_45dte.yaml, 165 real trades) — every other preset's
-deltas are conventional retail defaults, documented per group below exactly as in the TS.
+Keep all 20 preset ids identical to the TS. No preset is backtested at the moment: `iron_condor`'s
+0.10/0.16 deltas came from an old sophie-option-research study (iron_condor_45dte.yaml, 165 trades on
+optopsy 2.3), removed in the 2026-12-26 research reset and not re-validated. Every preset's deltas are
+conventional retail defaults, documented per group below as in the TS; `backtested` stays as a flag for
+presets the new research program validates.
 """
 
 from __future__ import annotations
@@ -103,7 +105,7 @@ def _build_buffered_legs(chain: ExpirationChain, spot: float) -> list[OptionLeg]
 
 STRATEGY_PRESETS: list[StrategyPreset] = [
     StrategyPreset(
-        id="iron_condor", label="Iron Condor", backtested=True,
+        id="iron_condor", label="Iron Condor", backtested=False,
         legs=[
             LegTarget(type="put", side="long", delta=0.10, further_than=1),
             LegTarget(type="put", side="short", delta=0.16),

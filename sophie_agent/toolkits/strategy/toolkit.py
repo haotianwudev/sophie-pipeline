@@ -169,9 +169,9 @@ def _resolve_and_price(
 @tool
 def list_strategy_presets() -> str:
     """List every option strategy preset id, its label, and whether its delta targets are
-    backtest-derived or conventional retail defaults. Only 'iron_condor' is backtested (from
-    sophie-option-research's real iron_condor_45dte.yaml config) — do not present any other
-    preset's deltas as backtest-justified."""
+    backtest-derived or conventional retail defaults. Right now none is backtested (the old
+    iron_condor study was removed in the 2026-12-26 research reset) — do not present any preset's
+    deltas as backtest-justified."""
     lines = []
     rows = []
     for p in STRATEGY_PRESETS:
@@ -364,9 +364,8 @@ class StrategyToolkit(SophieToolkit):
         return (
             "STRATEGY TOOLKIT: resolves option strategy presets (20 ids — call "
             "list_strategy_presets() for the full list) against a real chain and prices them. "
-            "ONLY 'iron_condor' is backtest-derived (0.10-delta wings / 0.16-delta shorts, from "
-            "sophie-option-research's real iron_condor_45dte.yaml); every other preset's deltas are "
-            "conventional retail defaults. Always state which applies — never present a "
-            "conventional default as if it were backtested. The LLM never computes payoff numbers "
+            "No preset is backtested right now (the old iron_condor study was removed in the "
+            "2026-12-26 research reset); every preset's deltas are conventional retail defaults. "
+            "Say so — never present a conventional default as if it were backtested. The LLM never computes payoff numbers "
             "itself; build_strategy does all arithmetic."
         )
