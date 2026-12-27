@@ -19,6 +19,16 @@ Not yet scheduled (section 4 item 7) and not yet shown in the viewer (item 8). B
 First run (2026-12-24): archive brought from 2026-09-10 to 2026-12-23; capture gaps 2026-10-30 and 2026-11-30
 (the ETL did not run; Postgres has neither day either).
 
+Repaired 2026-12-27 with `spx-option-snapshot/repair_from_theta.py --from-sync-status` (ThetaData free tier,
+79 SPXW expirations, about 7 hours at one request at a time; work folder
+`data/spx_chain_repair/2026-10-30_2026-12-24/`): 2026-10-30 (28,734 contracts), 2026-11-27 (31,434),
+2026-11-30 (30,980), 2026-12-24 (30,542), source `thetadata_backfill`. Checked against the days on either side:
+rows and spot in line, 96% of contracts quoted (10-30: 85%). Median IV is 2-5 points below the neighbouring
+`cboe_live` days because ThetaData's IV is computed differently, so do not compare IV levels across the two
+sources. The sync now reports OK with all four days as repaired and nothing quarantined. A long repair should run
+detached and restart itself (a loop around the command; finished expirations are skipped), because a memory-pressure
+kill midway loses only the request in flight.
+
 The rest of this document is the original design (2026-09-20). Every fact in section 2 was checked that day
 with read-only commands (listed alongside), so it can be re-checked rather than trusted.
 
