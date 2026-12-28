@@ -2173,7 +2173,7 @@ wheels = [
 
 [[package]]
 name = "sophie-code"
-version = "0.28.1"
+version = "0.28.52"
 source = { editable = "../sophie-code" }
 dependencies = [
     { name = "deepagents" },
@@ -2216,13 +2216,14 @@ requires-dist = [
     { name = "python-pptx", marker = "extra == 'docs'", specifier = ">=1.0" },
     { name = "pyyaml", marker = "extra == 'quant'", specifier = ">=6" },
     { name = "quantstats", marker = "extra == 'quant'", specifier = ">=0.0.86" },
-    { name = "sophie-code", extras = ["ollama", "anthropic", "deepseek", "google", "docs", "mcp", "quant", "papers", "factor", "options"], marker = "extra == 'all'" },
+    { name = "sophie-code", extras = ["ollama", "anthropic", "deepseek", "google", "docs", "mcp", "quant", "papers", "factor", "options", "pipeline"], marker = "extra == 'all'" },
     { name = "sophie-factor-research", marker = "extra == 'factor'", git = "https://github.com/haotianwudev/sophie-factor-research" },
     { name = "sophie-option-research", marker = "extra == 'options'", git = "https://github.com/haotianwudev/sophie-option-research" },
     { name = "sophie-paper-research", marker = "extra == 'papers'", git = "https://github.com/haotianwudev/sophie-paper-research" },
+    { name = "sophie-pipeline-plugin", marker = "extra == 'pipeline'", git = "https://github.com/haotianwudev/sophie-pipeline?subdirectory=plugin" },
     { name = "textual", specifier = ">=1.0" },
 ]
-provides-extras = ["ollama", "anthropic", "deepseek", "google", "mcp", "docs", "quant", "papers", "factor", "options", "all", "dev"]
+provides-extras = ["ollama", "anthropic", "deepseek", "google", "mcp", "docs", "quant", "papers", "factor", "options", "pipeline", "all", "dev"]
 
 [[package]]
 name = "sophie-etl"
