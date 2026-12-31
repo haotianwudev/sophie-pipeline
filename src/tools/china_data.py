@@ -13,7 +13,9 @@ is one function and one entry. `run_job` runs a job, one step at a time, under o
 `docs/china-data.md`.
 
 The sites are free and limit callers: one request at a time, with a pause, and a refusal (an HTTP error) stops the job
-at once. baostock is not here: it blocked us on 2026-12-27.
+at once. baostock is not here: it blocked us on 2026-12-27. XunXiaoTong (Tushare relay, key in SOPHIE_HOME/.env) is the
+default China A-share source for daily prices, valuations, limit prices and delisted stocks (`china-tushare`, plus
+`fresh_values` when configured).
 """
 
 from __future__ import annotations
@@ -41,6 +43,8 @@ DATA = Path(os.environ.get("SOPHIE_QUANT_DATA") or "D:/sophie-data")
 STATE = ROOT / "data" / "china_data"
 UA = {"User-Agent": "Mozilla/5.0"}
 EASTMONEY = "https://datacenter-web.eastmoney.com/api/data/v1/get?"
+XUNXIAOTONG_URL = "https://xunxiaotong.cn/data"
+XUNXIAOTONG_PAUSE = 3.3  # <=18 req/min (standard card cap: 20 req/min)
 PRICE_RELEASE = "https://api.github.com/repos/chenditc/investment_data/releases/latest"
 NO_DATA = 9201  # Eastmoney's code for "nothing for this question"
 LOCK_HOURS = 12  # a lock older than this is left over from a killed run
@@ -99,6 +103,102 @@ def _need(path: Path, job: str) -> Path:
 
 def _open(url: str, timeout: int = 90):
     return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout)
+
+
+def _read_env_file(path: Path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if not path.is_file():
+        return out
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        out[k.strip()] = v.strip().strip('"').strip("'")
+    return out
+
+
+def _load_xunxiaotong() -> tuple[str, str]:
+    """Load XUNXIAOTONG_BASE_URL and XUNXIAOTONG_KEY from env, SOPHIE_HOME/.env, or repo .env."""
+    url = os.environ.get("XUNXIAOTONG_BASE_URL", "").strip()
+    key = os.environ.get("XUNXIAOTONG_KEY", "").strip()
+    if not url or not key:
+        sophie_home = Path(os.environ.get("SOPHIE_HOME") or (Path.home() / "sophie-code-cache"))
+        for candidate in (sophie_home / ".env", ROOT / ".env"):
+            vals = _read_env_file(candidate)
+            url = url or vals.get("XUNXIAOTONG_BASE_URL", "")
+            key = key or vals.get("XUNXIAOTONG_KEY", "")
+            if url and key:
+                break
+    return (url or XUNXIAOTONG_URL).rstrip("/"), key
+
+
+def _post_json(url: str, body: dict, headers: dict[str, str], timeout: int = 60) -> tuple[int, dict[str, str], bytes]:
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", **UA, **headers},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, dict(r.headers.items()), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers.items()), e.read()
+
+
+_LAST_TS_CALL = 0.0
+
+
+def ts(api_name: str, fields: str = "", pause: float = XUNXIAOTONG_PAUSE, timeout: int = 60, **params) -> pd.DataFrame:
+    """Query the XunXiaoTong Tushare-compatible relay (default China A-share data source).
+
+    Respects the 20 req/min standard-card rate limit, honors 429 Retry-After (max 3 retries), and stops cleanly on
+    401/502/503 or Tushare API errors without exposing the key.
+    """
+    global _LAST_TS_CALL
+    base_url, key = _load_xunxiaotong()
+    if not key:
+        raise Stop("XUNXIAOTONG_KEY is missing (set it in SOPHIE_HOME/.env)")
+    for attempt in range(4):
+        elapsed = time.monotonic() - _LAST_TS_CALL
+        if _LAST_TS_CALL > 0 and elapsed < pause:
+            time.sleep(pause - elapsed)
+        _LAST_TS_CALL = time.monotonic()
+        try:
+            code, hdrs, raw = _post_json(
+                f"{base_url}/api",
+                {"api_name": api_name, "params": params, "fields": fields},
+                {"Authorization": f"Bearer {key}"},
+                timeout=timeout,
+            )
+        except OSError as e:
+            if attempt >= 2:
+                raise Stop(f"XunXiaoTong {api_name} network error: {type(e).__name__}") from None
+            time.sleep(10 * (attempt + 1))
+            continue
+        if code == 429:
+            if attempt >= 3:
+                raise Stop(f"XunXiaoTong {api_name} rate-limited (429) after 3 retries")
+            retry_after = next((v for k, v in hdrs.items() if k.lower() == "retry-after"), "")
+            try:
+                wait_s = max(float(retry_after), pause)
+            except ValueError:
+                wait_s = max(10.0, pause * 2)
+            time.sleep(min(wait_s, 120.0))
+            continue
+        if code == 401:
+            raise Stop(f"XunXiaoTong {api_name} returned 401: key invalid or expired")
+        if code in (502, 503):
+            raise Stop(f"XunXiaoTong {api_name} returned HTTP {code} upstream error")
+        if code >= 400:
+            raise Stop(f"XunXiaoTong {api_name} failed with HTTP {code}")
+        payload = json.loads(raw.decode("utf-8"))
+        if payload.get("code") != 0:
+            raise Stop(f"XunXiaoTong {api_name} error {payload.get('code')}: {payload.get('msg')}")
+        data = payload.get("data") or {}
+        return pd.DataFrame(data.get("items") or [], columns=data.get("fields") or [])
+    raise Stop(f"XunXiaoTong {api_name} did not finish")
 
 
 def eastmoney_page(report: str, columns: str, where: str, sort: str, page: int = 1, pause: float = 2) -> dict | None:
@@ -575,8 +675,8 @@ def fresh_other() -> str:
 
 
 def fresh_values(day: str, today: pd.Timestamp | None = None) -> str:
-    """Book value and close of every A share on `day`, saved once. Only within 5 days: Eastmoney later rewrites old
-    dates with reports that were not out yet."""
+    """Book value and close of every A share on `day`, saved once. Uses XunXiaoTong `daily_basic` by default when
+    XUNXIAOTONG_KEY is configured; falls back to Eastmoney (within 5 days) otherwise."""
     d = pd.Timestamp(day)
     f = DATA / "cn_paper" / "values" / f"{d:%Y%m%d}.parquet"
     if f.exists():
@@ -584,12 +684,78 @@ def fresh_values(day: str, today: pd.Timestamp | None = None) -> str:
     age = ((today or pd.Timestamp.today()).normalize() - d).days
     if not 0 <= age <= 5:
         raise Stop(f"{day} is {'in the future' if age < 0 else 'too old: the site may already hold later reports for it'}")
+    _, key = _load_xunxiaotong()
+    if key:
+        x = ts("daily_basic", fields="ts_code,pb,close", trade_date=f"{d:%Y%m%d}")
+        if len(x) <= 5000:
+            raise Stop(f"only {len(x)} companies for {day}: not a trading day, or not out yet")
+        x.index = x.ts_code.str[-2:] + x.ts_code.str[:6]
+        save_new(x[["pb", "close"]].astype(float), f)
+        return f"book values of {len(x)} companies on {day} (XunXiaoTong)"
     x = eastmoney("RPT_VALUEANALYSIS_DET", "SECUCODE,PB_MRQ,CLOSE_PRICE", f"(TRADE_DATE='{d:%Y-%m-%d}')", "SECURITY_CODE")
     if len(x) <= 5000:
         raise Stop(f"only {len(x)} companies for {day}: not a trading day, or not out yet")
     x.index = x.SECUCODE.str[-2:] + x.SECUCODE.str[:6]
     save_new(x.rename(columns={"PB_MRQ": "pb", "CLOSE_PRICE": "close"})[["pb", "close"]].astype(float), f)
     return f"book values of {len(x)} companies on {day}"
+
+
+# ---- XunXiaoTong (default China A-share Tushare relay) ------------------------------------------------------------
+
+def _ts_trade_dates(start: str | None = None, end: str | None = None) -> list[str]:
+    """Open SSE trading dates (YYYYMMDD) from XunXiaoTong `trade_cal`."""
+    s = start or os.environ.get("CN_TUSHARE_START", "20150101")
+    e = end or pd.Timestamp.today().strftime("%Y%m%d")
+    cal = ts("trade_cal", exchange="SSE", start_date=s, end_date=e, is_open="1", fields="cal_date,is_open")
+    if cal.empty:
+        raise Stop(f"trade_cal returned no open dates for {s}..{e}")
+    return sorted(cal["cal_date"].astype(str).unique().tolist())
+
+
+def tushare_stock_basic() -> str:
+    """Listed, delisted, and paused A-share master list (survivorship-free universe) via XunXiaoTong."""
+    parts = [
+        ts("stock_basic", list_status=st, fields="ts_code,symbol,name,area,industry,market,list_status,list_date,delist_date")
+        for st in ("L", "D", "P")
+    ]
+    df = pd.concat([p for p in parts if not p.empty], ignore_index=True).drop_duplicates("ts_code")
+    replace(df, DATA / "cn_tushare" / "stock_basic.parquet")
+    n_delisted = int((df["list_status"] == "D").sum()) if "list_status" in df.columns else 0
+    return f"{len(df)} stocks ({n_delisted} delisted)"
+
+
+def _tushare_by_date(api_name: str, folder: str, fields: str = "", min_rows: int = 100) -> str:
+    """Download one Parquet per open trading day under DATA/cn_tushare/<folder>/<YYYYMMDD>.parquet (resumable)."""
+    out_dir = DATA / "cn_tushare" / folder
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dates = _ts_trade_dates()
+    todo = [d for d in dates if not (out_dir / f"{d}.parquet").exists()]
+    limit = int(os.environ.get("CN_TUSHARE_DAYS") or 0)
+    if limit > 0:
+        todo = todo[-limit:]  # newest missing days first when bounded
+    saved, empty = 0, []
+    for d in todo:
+        df = ts(api_name, fields=fields, trade_date=d)
+        if len(df) < min_rows:
+            empty.append(d)
+            continue
+        save_new(df, out_dir / f"{d}.parquet")
+        saved += 1
+    return f"{saved} new days of {len(todo)} missing in cn_tushare/{folder}" + (f" ({len(empty)} sparse/empty skipped)" if empty else "")
+
+
+def tushare_daily_basic() -> str:
+    return _tushare_by_date("daily_basic", "daily_basic")
+
+
+def tushare_stk_limit() -> str:
+    return _tushare_by_date("stk_limit", "stk_limit")
+
+
+def tushare_daily_prices() -> str:
+    r1 = _tushare_by_date("daily", "daily")
+    r2 = _tushare_by_date("adj_factor", "adj_factor")
+    return f"{r1}; {r2}"
 
 
 # ---- the registry --------------------------------------------------------------------------------------------------
@@ -604,6 +770,12 @@ class Step:
 
 # In the order to run them on an empty disk: china-hk needs the owners from china-market.
 JOBS: dict[str, list[Step]] = {
+    "china-tushare": [
+        Step("stock-basic", tushare_stock_basic, "cn_tushare/stock_basic.parquet", True),
+        Step("daily-basic", tushare_daily_basic, "cn_tushare/daily_basic", False),
+        Step("stk-limit", tushare_stk_limit, "cn_tushare/stk_limit", False),
+        Step("daily-prices", tushare_daily_prices, "cn_tushare/daily", False),
+    ],
     "china-market": [
         Step("fx", fx, "cn_flows/fx.parquet", True),
         Step("sectors", sectors, "cn_sectors", True),

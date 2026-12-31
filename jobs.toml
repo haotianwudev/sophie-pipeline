@@ -67,6 +67,17 @@ takes = "1 min"
 # China A-share and Hong Kong data for research (docs/china-data.md), in the order to run them on an empty disk. They
 # write under SOPHIE_QUANT_DATA, one at a time (a shared lock). A replaced research file is kept in cn_superseded/.
 
+[jobs.china-tushare]
+about = "China (default source, XunXiaoTong Tushare relay): listed+delisted stock master, daily valuations/turnover, limit-up/down prices, and unadjusted daily OHLCV + adj_factor"
+run = ["china-data/run.py", "china-tushare"]
+dry_run = ["china-data/run.py", "china-tushare", "--dry-run"]
+writes = "local"
+overwrites = "cn_tushare/stock_basic.parquet (old copy kept in cn_superseded); adds only missing trading days under cn_tushare/daily_basic, stk_limit, daily, adj_factor"
+status = "data/china_data/china-tushare.json"
+log = "data/china_data/weekly.log"
+takes = "1 min incremental; ~2 hr per full 10-yr backfill (20 req/min)"
+timeout = 28800
+
 [jobs.china-market]
 about = "China: yuan rates, Shenwan sectors, controlling owners, margin, northbound flows, new accounts, market P/E"
 run = ["china-data/run.py", "china-market"]

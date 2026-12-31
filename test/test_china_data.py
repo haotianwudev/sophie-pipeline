@@ -27,7 +27,10 @@ def world(tmp_path, monkeypatch):
         raise AssertionError("a test reached for the network")
 
     monkeypatch.setattr(cd, "_open", no_network)
+    monkeypatch.setattr(cd, "_post_json", no_network)
     monkeypatch.setattr(cd, "ak", no_network)
+    monkeypatch.setattr(cd, "_load_xunxiaotong", lambda: ("https://xunxiaotong.cn/data", ""))
+    monkeypatch.setattr(cd, "_LAST_TS_CALL", 0.0)
     return tmp_path
 
 
@@ -282,3 +285,56 @@ def test_every_job_is_in_the_registry_and_dry_runs_without_writing(capsys, monke
         assert all(s.name in out for s in cd.JOBS[name])
         assert ("nothing" in j["overwrites"]) == (not any(s.replaces for s in cd.JOBS[name])), name
     assert not cd.DATA.exists() and not cd.STATE.exists()
+
+
+# ---- XunXiaoTong (Tushare relay)
+
+def test_ts_handles_429_retry_after_and_auth_errors(monkeypatch):
+    monkeypatch.setattr(cd, "_load_xunxiaotong", lambda: ("https://xunxiaotong.cn/data", "tsr-test"))
+    replies = [
+        (429, {"Retry-After": "1"}, b"rate limited"),
+        (200, {}, json.dumps({"code": 0, "data": {"fields": ["ts_code", "close"], "items": [["000001.SZ", 12.3]]}}).encode()),
+    ]
+    seen = []
+
+    def fake_post(url, body, headers, timeout=60):
+        seen.append((url, body["api_name"], headers["Authorization"]))
+        return replies.pop(0)
+
+    monkeypatch.setattr(cd, "_post_json", fake_post)
+    df = cd.ts("daily", ts_code="000001.SZ")
+    assert len(df) == 1 and df.iloc[0]["ts_code"] == "000001.SZ" and len(seen) == 2
+    assert seen[0][2] == "Bearer tsr-test"
+
+    monkeypatch.setattr(cd, "_post_json", lambda *a, **k: (401, {}, b"bad key"))
+    with pytest.raises(cd.Stop, match="401"):
+        cd.ts("daily")
+
+
+def test_china_tushare_steps_and_fresh_values_default(monkeypatch):
+    monkeypatch.setattr(cd, "_load_xunxiaotong", lambda: ("https://xunxiaotong.cn/data", "tsr-test"))
+    calls = []
+
+    def fake_ts(api_name, fields="", pause=cd.XUNXIAOTONG_PAUSE, timeout=60, **params):
+        calls.append((api_name, params))
+        if api_name == "stock_basic":
+            st = params["list_status"]
+            if st == "P":
+                return pd.DataFrame(columns=["ts_code", "list_status"])
+            return pd.DataFrame({"ts_code": [f"00000{'1' if st == 'L' else '2'}.SZ"], "list_status": [st]})
+        if api_name == "trade_cal":
+            return pd.DataFrame({"cal_date": ["20261229", "20261230"], "is_open": [1, 1]})
+        if api_name == "daily_basic" and params.get("trade_date") == "20261231":
+            return pd.DataFrame({"ts_code": [f"{i:06d}.SH" for i in range(5001)], "pb": [1.5] * 5001, "close": [10.0] * 5001})
+        return pd.DataFrame({"ts_code": [f"{i:06d}.SH" for i in range(120)], "trade_date": [params["trade_date"]] * 120})
+
+    monkeypatch.setattr(cd, "ts", fake_ts)
+    assert "2 stocks (1 delisted)" in cd.tushare_stock_basic()
+    assert (cd.DATA / "cn_tushare" / "stock_basic.parquet").exists()
+
+    assert "2 new days" in cd.tushare_daily_basic()
+    assert "0 new days of 0 missing" in cd.tushare_daily_basic()  # resumable: skips saved dates
+
+    msg = cd.fresh_values("2026-12-31", today=pd.Timestamp("2026-12-31"))
+    assert "XunXiaoTong" in msg and (cd.DATA / "cn_paper" / "values" / "20261231.parquet").exists()
+
