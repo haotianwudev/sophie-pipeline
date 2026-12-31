@@ -32,6 +32,15 @@ uv run --project F:\workspace\sophie-pipeline python F:\workspace\sophie-pipelin
 Each run writes `data/china_data/<job>.json`
 (`ok`, `summary`, `synced_at`).
 
+## Scheduled (Windows Task Scheduler, the user's machine)
+
+| Task | When | Runs |
+|---|---|---|
+| `sophie-china-weekly` | Saturday 07:00 | `china-data/weekly.cmd`: `china-market`, `china-hk`, `china-flows`, `china-reports`, logged to `data/china_data/weekly.log` |
+| `sophie-china-month-end` | daily 04:00, 08:00, 12:00, 16:00, 20:00 (New York) | the user's month-end script: when a China month end is due (after the close, before the next open), `china-fresh` and `china-fresh --values DATE`, then their month-end record; nothing on other days |
+
+Both run only while the user is logged on. SOPHIE reads their last and next run (`pipeline_status`); she never changes them.
+
 ## Rules
 
 - **A saved file is not asked for again.** To fetch one again, move it away first.

@@ -74,6 +74,8 @@ dry_run = ["china-data/run.py", "china-market", "--dry-run"]
 writes = "local"
 overwrites = "cn_flows/fx.parquet, cn_sectors and cn_investors (the old files are kept in cn_superseded)"
 status = "data/china_data/china-market.json"
+log = "data/china_data/weekly.log"
+task = "sophie-china-weekly"
 takes = "2 min"
 
 [jobs.china-hk]
@@ -83,6 +85,8 @@ dry_run = ["china-data/run.py", "china-hk", "--dry-run"]
 writes = "local"
 overwrites = "nothing: only adds missing files to cn_flows"
 status = "data/china_data/china-hk.json"
+log = "data/china_data/weekly.log"
+task = "sophie-china-weekly"
 takes = "10 min the first time"
 
 [jobs.china-flows]
@@ -92,6 +96,8 @@ dry_run = ["china-data/run.py", "china-flows", "--dry-run"]
 writes = "local"
 overwrites = "nothing: only adds missing files to cn_flows"
 status = "data/china_data/china-flows.json"
+log = "data/china_data/weekly.log"
+task = "sophie-china-weekly"
 takes = "1 min; an hour the first time"
 timeout = 14400
 
@@ -102,6 +108,8 @@ dry_run = ["china-data/run.py", "china-reports", "--dry-run"]
 writes = "local"
 overwrites = "the audit, filled and dividend files in cn_statements and cn_flows (the old files are kept in cn_superseded)"
 status = "data/china_data/china-reports.json"
+log = "data/china_data/weekly.log"
+task = "sophie-china-weekly"
 takes = "15 min; hours the first time"
 timeout = 28800
 
@@ -112,4 +120,5 @@ dry_run = ["china-data/run.py", "china-fresh", "--dry-run"]
 writes = "local"
 overwrites = "the fresh copy cn_paper (prices, Hong Kong prices, rates, sectors); the research data stay as they are"
 status = "data/china_data/china-fresh.json"
+task = "sophie-china-month-end"   # the user's month-end task: china-fresh and the book values, then their own month-end record
 takes = "15 min"
