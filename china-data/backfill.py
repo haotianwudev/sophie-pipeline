@@ -39,8 +39,8 @@ PLAN = [
     ("china-tushare", "stock-basic", {}, 0, 3),
     ("china-tushare-factors", "vip-statements", {"CN_TUSHARE_VIP_START": "2004-03-31"}, 0, 600),
     ("china-tushare", "daily-prices", FROM_2005, 250, 2),
+    ("china-tushare", "daily-basic", FROM_2005, 500, 1),  # with the two above: all that china-factors needs
     ("china-tushare", "sw-index", FROM_2005, 250, 2),
-    ("china-tushare", "daily-basic", FROM_2005, 500, 1),
     ("china-tushare", "stk-limit", {}, 500, 1),
     ("china-tushare", "margin-detail", {}, 500, 1),
     ("china-tushare-factors", "report-rc", {}, 500, 1),
