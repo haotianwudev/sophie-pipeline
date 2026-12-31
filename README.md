@@ -20,6 +20,12 @@ uv add <pkg> / uv lock --upgrade-package <pkg>   # dependencies: always through 
 - `numpy<2` and the other caps carried over from Poetry. `polygon-api-client` caps `certifi`, which keeps
   `deepagents` below the release that needs `certifi>=2026.10`; uv resolves that by itself (0.7.32 today).
 
+## China data
+
+`china-data/run.py` downloads free A-share and Hong Kong data for research into `SOPHIE_QUANT_DATA`, as five jobs in
+`jobs.toml` (`china-market`, `china-hk`, `china-flows`, `china-reports`, `china-fresh`). What each holds and the order
+to run them: `docs/china-data.md`.
+
 ## Plans
 
 - `docs/plans/sophie-plugin.md`: the pipeline as a SOPHIE plugin she can control from any window. Built: `jobs.toml`

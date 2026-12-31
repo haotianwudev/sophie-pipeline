@@ -1,0 +1,284 @@
+"""The China data jobs (src/tools/china_data.py) without a network: every site is a fake, every folder is temporary."""
+
+import hashlib
+import importlib.util
+import io
+import json
+import tarfile
+import urllib.error
+import urllib.parse
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from src.tools import china_data as cd
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture(autouse=True)
+def world(tmp_path, monkeypatch):
+    monkeypatch.setattr(cd, "DATA", tmp_path / "data")
+    monkeypatch.setattr(cd, "STATE", tmp_path / "state")
+    monkeypatch.setattr(cd.time, "sleep", lambda s: None)
+
+    def no_network(*a, **k):
+        raise AssertionError("a test reached for the network")
+
+    monkeypatch.setattr(cd, "_open", no_network)
+    monkeypatch.setattr(cd, "ak", no_network)
+    return tmp_path
+
+
+def qlib(names, folder="csi300"):
+    q = cd.DATA / "qlib" / "cn_qlib"
+    (q / "instruments").mkdir(parents=True, exist_ok=True)
+    for n in ("csi300", "csi500"):
+        rows = names if n == folder else []
+        (q / "instruments" / f"{n}.txt").write_text("".join(f"{s}\t2010-01-01\t2020-01-01\n" for s in rows) or "SH999999\t2010-01-01\t2011-01-01\n")
+    for s in names:
+        (q / "features" / s.lower()).mkdir(parents=True, exist_ok=True)
+        (q / "features" / s.lower() / "close.day.bin").write_bytes(b"")
+
+
+def answers(monkeypatch, *replies):
+    """The site's next answers, in order; returns the questions it was asked."""
+    asked, left = [], list(replies)
+
+    def fake(url, timeout=90):
+        asked.append(dict(urllib.parse.parse_qsl(url.partition("?")[2])))
+        r = left.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return io.BytesIO(r if isinstance(r, bytes) else json.dumps(r).encode())
+
+    monkeypatch.setattr(cd, "_open", fake)
+    return asked
+
+
+def page(rows, count=None, pages=1):
+    return {"result": {"data": rows, "count": len(rows) if count is None else count, "pages": pages}, "code": 0}
+
+
+# ---- files
+
+def test_a_replaced_file_is_kept_and_an_empty_answer_replaces_nothing():
+    f = cd.DATA / "cn_flows" / "x.parquet"
+    cd.replace(pd.DataFrame({"a": [1]}), f)
+    cd.replace(pd.DataFrame({"a": [2]}), f)
+    kept = list((cd.DATA / "cn_superseded").rglob("x.parquet"))
+    assert pd.read_parquet(f).a[0] == 2 and len(kept) == 1 and pd.read_parquet(kept[0]).a[0] == 1
+    with pytest.raises(cd.Stop):
+        cd.replace(pd.DataFrame({"a": []}), f)
+    assert pd.read_parquet(f).a[0] == 2 and not list(cd.DATA.rglob("*.tmp"))
+
+
+def test_a_saved_file_is_never_rewritten():
+    f = cd.DATA / "a.parquet"
+    cd.save_new(pd.DataFrame({"a": [1]}), f)
+    with pytest.raises(cd.Stop):
+        cd.save_new(pd.DataFrame({"a": [2]}), f)
+    assert pd.read_parquet(f).a[0] == 1
+
+
+# ---- Eastmoney
+
+def test_eastmoney_reads_every_page_and_checks_the_count(monkeypatch):
+    asked = answers(monkeypatch, page([{"A": 1}], 2, 2), page([{"A": 2}], 2, 2))
+    assert list(cd.eastmoney("R", "A", "(x)", "A,B").A) == [1, 2]
+    assert [q["pageNumber"] for q in asked] == ["1", "2"] and asked[0]["sortTypes"] == "1,1"
+    answers(monkeypatch, page([{"A": 1}], 3))
+    with pytest.raises(cd.Stop, match="1 rows of 3"):
+        cd.eastmoney("R", "A", "(x)", "A")
+
+
+def test_a_refusal_stops_at_once_and_a_broken_line_is_tried_again(monkeypatch):
+    refused = urllib.error.HTTPError("u", 403, "no", {}, None)
+    asked = answers(monkeypatch, refused, page([{"A": 1}]))
+    with pytest.raises(cd.Stop, match="403"):
+        cd.eastmoney("R", "A", "(x)", "A")
+    assert len(asked) == 1
+    answers(monkeypatch, OSError("cut"), page([{"A": 1}]))
+    assert len(cd.eastmoney("R", "A", "(x)", "A")) == 1
+    answers(monkeypatch, {"result": None, "code": 9201, "message": "none"})
+    assert cd.eastmoney("R", "A,B", "(x)", "A").empty
+    answers(monkeypatch, {"result": None, "code": 9501, "message": "bad column"})
+    with pytest.raises(cd.Stop, match="bad column"):
+        cd.eastmoney("R", "A", "(x)", "A")
+
+
+# ---- steps
+
+def test_statements_wait_for_the_deadline_and_skip_what_is_there(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cd, "eastmoney", lambda report, cols, where, sort, pause=2: seen.append((report, where)) or pd.DataFrame({"SECUCODE": ["600000.SH"]}))
+    for q in pd.date_range("2005-12-31", "2026-06-30", freq="QE"):
+        for t in cd.STATEMENTS:
+            f = cd.DATA / "cn_statements" / t / f"{q:%Y%m%d}.parquet"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b"old")
+    assert cd.statements(pd.Timestamp("2026-10-31")).startswith("0 new")   # the deadline of September is that day
+    assert cd.statements(pd.Timestamp("2026-11-01")).startswith("3 new")
+    assert len(seen) == 3 and all("2026-09-30" in w for _, w in seen)
+    assert cd.deadline(pd.Timestamp("2026-12-31")) == pd.Timestamp("2027-04-30")
+
+
+def test_one_each_stops_after_four_failures_and_goes_on_later(monkeypatch):
+    calls = []
+
+    def site(name, **kw):
+        calls.append(kw["symbol"])
+        if kw["symbol"] != "0":
+            raise ValueError("no")
+        return pd.DataFrame({"mixed": [1, "a", None]})
+
+    monkeypatch.setattr(cd, "ak", site)
+    jobs = [("d", str(i), "f", {"symbol": str(i)}) for i in range(9)]
+    with pytest.raises(cd.Stop, match="4 failures"):
+        cd._one_each(jobs)
+    assert calls == ["0", "1", "2", "3", "4"]
+    assert (cd.DATA / "cn_flows" / "d" / "0.parquet").exists()
+    calls.clear()
+    assert cd._one_each(jobs[:2]) == "0 new files of 2, not answered: d 1" and calls == ["1"]
+
+
+def test_etf_shares_ask_only_for_finished_weeks(monkeypatch):
+    today = pd.Timestamp.today().normalize()
+    f = cd.DATA / "qlib" / "cn_qlib" / "calendars" / "day.txt"
+    f.parent.mkdir(parents=True)
+    f.write_text("\n".join(f"{d:%Y-%m-%d}" for d in pd.bdate_range(today - pd.Timedelta(days=30), today + pd.Timedelta(days=30))))
+    got = []
+    monkeypatch.setattr(cd, "_one_each", lambda jobs: got.extend(jobs) or "")
+    cd.etf_shares()
+    this_week = today.to_period("W").start_time
+    assert got and all(pd.Timestamp(j[1]) < this_week for j in got)
+
+
+def test_pairs_are_matched_by_name_or_by_the_known_list_and_never_twice():
+    pairs = pd.DataFrame({"代码": ["00001", "03996", "00002"], "名称": ["甲公司股份", "中国能源建设", "无名"]})
+    owners = pd.DataFrame({"证券代码": ["000009"], "证券简称": ["甲公司"]})
+    t = cd.match_names(pairs, owners).set_index("h").a
+    assert t["00001"] == "SZ000009" and t["03996"] == "SH601868" and pd.isna(t["00002"]) and t["06837"] == "SH600837"
+    f = cd.DATA / "cn_flows" / "ah_match.parquet"
+    cd.save_new(t.reset_index(), f)
+    before = f.read_bytes()
+    assert "stay as they are" in cd.hk_match() and f.read_bytes() == before
+
+
+def test_members_keep_dead_companies_and_need_a_price_file():
+    qlib(["SH600001", "SZ000001"])
+    assert cd.members() == ["SH600001", "SZ000001"]     # SH999999 has no price file
+    assert cd.secucode("SZ000001") == "000001.SZ"
+
+
+def test_fill_asks_only_for_what_is_missing(monkeypatch):
+    qlib(["SH600001", "SH600002", "SH600003"])
+    root = cd.DATA / "cn_statements"
+    cd.save_new(pd.DataFrame({"SECUCODE": ["600001.SH"]}), root / "income" / "20200331.parquet")
+    cd.save_new(pd.DataFrame({"SECUCODE": ["600001.SH", "600002.SH"]}), root / "audit_opinion.parquet")
+    asked = []
+
+    def site(report, cols, key, codes, sort, extra="", batch=40, pause=.5):
+        asked.append((report, tuple(codes)))
+        kind = report.removeprefix("RPT_F10_FINANCE_")[0]
+        mine = {"G": "600002.SH", "B": "600003.SH"}.get(kind)      # one general company and one bank
+        if mine not in codes:
+            return pd.DataFrame()
+        return pd.DataFrame([{"SECUCODE": mine, "REPORT_DATE": "2020-03-31", "NOTICE_DATE": "2020-04-30", **{c: 7.0 for c in cols.split(",")[3:]}}])
+
+    monkeypatch.setattr(cd, "by_codes", site)
+    assert cd.fill() == "figures of 2 of 2 companies; opinions of 1 of 1"
+    assert not any("600001.SH" in codes for _, codes in asked)
+    second = pd.read_parquet(root / "statements_filled2.parquet").set_index("SECUCODE")
+    assert second.TOTAL_OPERATE_INCOME.to_dict() == {"600002.SH": 7.0, "600003.SH": 7.0} and "OPERATE_INCOME" not in second
+
+
+def test_values_are_saved_once_and_only_while_fresh(monkeypatch):
+    now = pd.Timestamp("2027-01-02")
+    for day in ("2026-12-20", "2027-01-05"):
+        with pytest.raises(cd.Stop):
+            cd.fresh_values(day, now)
+    rows = pd.DataFrame({"SECUCODE": [f"{i:06d}.SZ" for i in range(5001)], "PB_MRQ": 1.0, "CLOSE_PRICE": 2.0})
+    monkeypatch.setattr(cd, "eastmoney", lambda *a, **k: rows)
+    cd.fresh_values("2026-12-31", now)
+    x = pd.read_parquet(cd.DATA / "cn_paper" / "values" / "20261231.parquet")
+    assert x.index[0] == "SZ000000" and list(x.columns) == ["pb", "close"]
+    assert "already saved" in cd.fresh_values("2026-12-31", now)
+
+
+def release(tag, body, sha=None):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as t:
+        info = tarfile.TarInfo("qlib_bin/calendars/day.txt")
+        info.size = len(body)
+        t.addfile(info, io.BytesIO(body))
+    a = buf.getvalue()
+    assets = [{"name": n, "browser_download_url": "http://x/" + n} for n in ("qlib_bin.manifest.json", "qlib_bin.tar.gz")]
+    m = {"release_tag": tag, "target_trade_date": tag, "archive_sha256": "sha256:" + (sha or hashlib.sha256(a).hexdigest())}
+    return {"assets": assets}, m, a
+
+
+def test_new_prices_replace_the_old_ones_only_when_whole(monkeypatch):
+    live = cd.DATA / "cn_paper" / "qlib" / "calendars" / "day.txt"
+    answers(monkeypatch, *release("2026-12-30", b"one"))
+    assert cd.fresh_prices() == "prices to 2026-12-30" and live.read_bytes() == b"one"
+    answers(monkeypatch, *release("2026-12-30", b"one")[:2])
+    assert "already" in cd.fresh_prices()
+    answers(monkeypatch, *release("2026-12-31", b"two", sha="0"))
+    with pytest.raises(cd.Stop, match="checksum"):
+        cd.fresh_prices()
+    assert live.read_bytes() == b"one" and json.loads((cd.DATA / "cn_paper" / "release.json").read_text())["release_tag"] == "2026-12-30"
+    answers(monkeypatch, *release("2026-12-31", b"two"))
+    cd.fresh_prices()
+    assert live.read_bytes() == b"two"
+    assert sorted(p.name for p in (cd.DATA / "cn_paper").iterdir()) == ["qlib", "release.json"]
+
+
+# ---- running
+
+def step(name, fn):
+    return cd.Step(name, fn, "x", False)
+
+
+def bad():
+    raise cd.Stop("the site refused")
+
+
+def test_a_job_stops_at_the_first_failure_and_says_so():
+    ran = []
+    s = cd.run_steps("j", [step("a", lambda: "fine"), step("b", bad), step("c", lambda: ran.append(1))])
+    on_disk = json.loads((cd.STATE / "j.json").read_text(encoding="utf-8"))
+    assert s == on_disk and not s["ok"] and "stopped at b: the site refused" in s["summary"] and "a: fine" in s["summary"] and not ran
+    assert cd.run_steps("j", [step("a", lambda: "fine")])["ok"] and not (cd.STATE / "running.lock").exists()
+
+
+def test_a_second_job_does_not_start_and_leaves_the_status_alone():
+    with cd.lock(cd.STATE):
+        s = cd.run_steps("j", [step("a", lambda: "fine")])
+    assert not s["ok"] and "another China job" in s["summary"] and not (cd.STATE / "j.json").exists()
+    assert not (cd.STATE / "running.lock").exists()
+
+
+def _cli():
+    spec = importlib.util.spec_from_file_location("china_run", REPO / "china-data" / "run.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_every_job_is_in_the_registry_and_dry_runs_without_writing(capsys, monkeypatch):
+    import tomllib
+
+    monkeypatch.setattr("sys.stdout.reconfigure", lambda **k: None, raising=False)
+    jobs = tomllib.loads((REPO / "jobs.toml").read_text(encoding="utf-8"))["jobs"]
+    china = {n: j for n, j in jobs.items() if n.startswith("china-")}
+    assert set(china) == set(cd.JOBS)
+    run = _cli()
+    for name, j in china.items():
+        assert j["run"] == ["china-data/run.py", name] and j["status"] == f"data/china_data/{name}.json" and j["writes"] == "local"
+        assert run.main(j["dry_run"][1:]) == 0
+        out = capsys.readouterr().out
+        assert all(s.name in out for s in cd.JOBS[name])
+        assert ("nothing" in j["overwrites"]) == (not any(s.replaces for s in cd.JOBS[name])), name
+    assert not cd.DATA.exists() and not cd.STATE.exists()

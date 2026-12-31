@@ -1,0 +1,692 @@
+"""Free China A-share and Hong Kong data for research, as Parquet and CSV files under SOPHIE_QUANT_DATA.
+
+Two kinds of data, kept apart on purpose:
+
+- **research data** (`cn_flows`, `cn_statements`, `cn_sectors`, `cn_investors`): what backtests read. Most steps are
+  resumable: a file that exists is never asked for again. A step that has to replace a file (a `replace` step) first
+  keeps the old one under `cn_superseded/<time>/`, so an earlier result can always be repeated.
+- **fresh data** (`cn_paper`): the newest copy, for work on the current month. It never touches the research data.
+
+`JOBS` is the registry: each job (an entry in jobs.toml) is a list of steps in the order they must run. A new download
+is one function and one entry. `run_job` runs a job, one step at a time, under one lock for all China jobs, and writes
+`data/china_data/<job>.json` in the Dataset.status shape. The command line is `china-data/run.py`; the user's guide is
+`docs/china-data.md`.
+
+The sites are free and limit callers: one request at a time, with a pause, and a refusal (an HTTP error) stops the job
+at once. baostock is not here: it blocked us on 2026-12-27.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import tarfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = Path(os.environ.get("SOPHIE_QUANT_DATA") or "D:/sophie-data")
+STATE = ROOT / "data" / "china_data"
+UA = {"User-Agent": "Mozilla/5.0"}
+EASTMONEY = "https://datacenter-web.eastmoney.com/api/data/v1/get?"
+PRICE_RELEASE = "https://api.github.com/repos/chenditc/investment_data/releases/latest"
+NO_DATA = 9201  # Eastmoney's code for "nothing for this question"
+LOCK_HOURS = 12  # a lock older than this is left over from a killed run
+
+# Research files end here, so that a study repeated later reads the same periods. Move them on purpose only.
+LAST_REPORT_DATES = "2025-09-30"
+LAST_HOLDER_YEAR = 2025
+
+
+class Stop(RuntimeError):
+    """The step cannot go on: the site refused or did not answer, or an input is missing. What was saved stays."""
+
+
+def say(*a) -> None:
+    print(*a, flush=True)
+
+
+# ---- files -------------------------------------------------------------------------------------------------------
+
+def _write(df: pd.DataFrame, path: Path) -> None:
+    """To a temporary file first, so that a reader never sees half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    if path.suffix == ".csv":
+        df.to_csv(tmp, index=False, encoding="utf-8")
+    else:
+        df.to_parquet(tmp)
+    os.replace(tmp, path)
+
+
+def save_new(df: pd.DataFrame, path: Path) -> None:
+    """Save a file that must not exist yet."""
+    if path.exists():
+        raise Stop(f"{path} is already saved and stays as it is")
+    _write(df, path)
+
+
+def replace(df: pd.DataFrame, path: Path) -> None:
+    """Replace a file; the old one is kept under cn_superseded/<time>/. An empty answer never replaces anything."""
+    if df is None or df.empty:
+        raise Stop(f"an empty answer for {path.name}: the old file stays")
+    if path.exists():
+        kept = DATA / "cn_superseded" / f"{datetime.now():%Y%m%d-%H%M%S}" / path.relative_to(DATA)
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, kept)
+    _write(df, path)
+
+
+def _need(path: Path, job: str) -> Path:
+    if not path.exists():
+        raise Stop(f"{path} is missing: run the job {job} first")
+    return path
+
+
+# ---- sources -----------------------------------------------------------------------------------------------------
+
+def _open(url: str, timeout: int = 90):
+    return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout)
+
+
+def eastmoney_page(report: str, columns: str, where: str, sort: str, page: int = 1, pause: float = 2) -> dict | None:
+    """One page of an Eastmoney data centre table; None when it has nothing for this question. An HTTP error is a
+    refusal and stops at once; a broken connection is tried three times."""
+    q = dict(reportName=report, columns=columns, filter=where, pageSize=500, pageNumber=page, sortColumns=sort,
+             sortTypes=",".join("1" for _ in sort.split(",")))
+    for k in range(3):
+        try:
+            with _open(EASTMONEY + urllib.parse.urlencode(q), 60) as r:
+                d = json.load(r)
+        except urllib.error.HTTPError as e:
+            raise Stop(f"Eastmoney refused {report} with {e.code}: do not run again at once") from None
+        except (OSError, ValueError) as e:
+            say(f"retry {report} page {page}: {type(e).__name__} {str(e)[:80]}")
+            time.sleep(20 * (k + 1))
+            continue
+        time.sleep(pause)
+        if d.get("result"):
+            return d["result"]
+        if d.get("code") == NO_DATA:
+            return None
+        raise Stop(f"Eastmoney gave no answer for {report}: {d.get('code')} {d.get('message')}")
+    raise Stop(f"Eastmoney: 3 connection errors in a row for {report}")
+
+
+def eastmoney(report: str, columns: str, where: str, sort: str, pause: float = 2) -> pd.DataFrame:
+    """Every page of a table. The number of rows must be what the site says it has."""
+    first = eastmoney_page(report, columns, where, sort, 1, pause)
+    if first is None:
+        return pd.DataFrame(columns=columns.split(","))
+    rows = list(first["data"])
+    for n in range(2, first["pages"] + 1):
+        rows += (eastmoney_page(report, columns, where, sort, n, pause) or {"data": []})["data"]
+    if len(rows) != first["count"]:
+        raise Stop(f"{report}: {len(rows)} rows of {first['count']}; nothing saved")
+    return pd.DataFrame(rows)
+
+
+def by_codes(report: str, columns: str, key: str, codes: list[str], sort: str, extra: str = "", batch: int = 40,
+             pause: float = .5) -> pd.DataFrame:
+    """A table for many companies, some at a time."""
+    parts = []
+    for i in range(0, len(codes), batch):
+        some = ",".join(f'"{c}"' for c in codes[i:i + batch])
+        x = eastmoney(report, columns, f"({key} in ({some})){extra}", sort, pause)
+        if len(x):
+            parts.append(x)
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=columns.split(","))
+
+
+def ak(name: str, **kw) -> pd.DataFrame:
+    """An akshare call. akshare renames functions; its error text gives the new name. A slow site is tried 4 times."""
+    import akshare
+
+    slow = 0
+    for _ in range(8):
+        try:
+            return getattr(akshare, name)(**kw)
+        except AttributeError as e:
+            m = re.search(r"请改用 ak\.(\w+)", str(e))
+            if not m:
+                raise
+            name = m.group(1)
+        except OSError as e:
+            slow += 1
+            if slow >= 4:
+                raise
+            say("slow site, again:", name, type(e).__name__)
+            time.sleep(15)
+    raise Stop(f"akshare: {name} did not answer")
+
+
+def _text(df: pd.DataFrame) -> pd.DataFrame:
+    """Mixed columns as text, so that Parquet takes them; missing stays missing."""
+    df = df.copy()
+    for c in df.columns[df.dtypes == object]:
+        df[c] = df[c].map(lambda v: None if v is None or v != v else str(v))
+    return df
+
+
+# ---- names -------------------------------------------------------------------------------------------------------
+
+def members() -> list[str]:
+    """Every stock that was ever in the CSI 300 or 500 and has a price file, dead companies included: SH600000."""
+    q = DATA / "qlib" / "cn_qlib"
+    names = {s for n in ("csi300", "csi500")
+             for s in pd.read_csv(_need(q / "instruments" / f"{n}.txt", "that builds cn_qlib"), sep="\t", header=None)[0]}
+    return sorted(s for s in names if (q / "features" / s.lower() / "close.day.bin").exists())
+
+
+def secucode(s: str) -> str:
+    """SH600000 -> 600000.SH"""
+    return f"{s[2:]}.{s[:2]}"
+
+
+# ---- research data: one-request tables (replace) ------------------------------------------------------------------
+
+def fx() -> str:
+    d = ak("fx_central_parity_safe").astype(str)
+    replace(d, DATA / "cn_flows" / "fx.parquet")
+    return f"{len(d)} days of yuan rates"
+
+
+def sectors() -> str:
+    d = DATA / "cn_sectors"
+    by_date, level1 = ak("stock_industry_clf_hist_sw").astype(str), ak("index_first_info_sw").astype(str)
+    if len(by_date) < 10000:
+        raise Stop(f"only {len(by_date)} sector rows: nothing saved")
+    replace(by_date, d / "stock_sector_by_date.parquet")
+    replace(level1, d / "level1.parquet")
+    failed = []
+    for c in (str(x).split(".")[0] for x in level1.iloc[:, 0]):
+        try:
+            replace(ak("index_hist_sw", symbol=c, period="day"), d / f"index_{c}.parquet")
+        except Exception as e:  # noqa: BLE001 - one index must not stop the others; all failures are reported
+            failed.append(c)
+            say("failed", c, type(e).__name__, str(e)[:100])
+        time.sleep(.3)
+    if failed:
+        raise Stop(f"sector indexes not updated: {', '.join(failed)}")
+    return f"{len(by_date)} sector rows, {len(level1)} sector indexes"
+
+
+def owner() -> str:
+    d = ak("stock_hold_control_cninfo", symbol="全部").astype(str)
+    replace(d, DATA / "cn_investors" / "owner.parquet")
+    return f"{len(d)} controlling owners"
+
+
+def investors() -> str:
+    calls = {"margin": ("stock_margin_account_info", {}), "northbound": ("stock_hsgt_hist_em", {"symbol": "北向资金"}),
+             "new_accounts": ("stock_account_statistics_em", {}), "market_pe": ("stock_a_ttm_lyr", {})}
+    for n, (f, kw) in calls.items():
+        replace(ak(f, **kw), DATA / "cn_investors" / f"{n}.csv")
+    return f"{len(calls)} market-wide series"
+
+
+# ---- research data: one file a request (resumable) -----------------------------------------------------------------
+
+# Left Hong Kong. 06199 (China CNR) and 00300 (Kunming Machine) now belong to other companies: their old prices are not served.
+LEFT_HK = {"06837": "600837", "00350": "000666", "00042": "000585", "01839": "301039", "06116": "603157", "01533": "002910"}
+# Companies whose Hong Kong name differs from the mainland one
+KNOWN = dict(x.split(":") for x in """03996:601868 00588:601588 00338:600688 00323:600808 01053:601005 00358:600362 00177:600377 00548:600548 00107:601107
+00995:600012 00857:601857 00883:600938 00386:600028 01071:600027 01816:003816 00956:600956 01800:601800 06818:601818 01055:600029 00670:600115 02202:000002
+01339:601319 03618:601077 06066:601066 00719:000756 06865:601865 01330:601330 02218:605198 06869:601869 06185:688185 06826:688366 01528:601828 01033:600871
+01385:688385 01186:601186 02691:603093
+01108:600876 01375:601375 01347:688347 00501:603501 02768:002768 09927:601127 01513:000513 06655:600801 02579:300919 00564:601717 01171:600188
+02611:601211 00038:601038 02883:601808 00902:600011 01065:600874 01456:601456 00553:600775 00187:600860""".split())
+
+
+def _quarters(first: str) -> list[str]:
+    return [f"{d:%Y%m%d}" for d in pd.date_range(first, pd.Timestamp.today().normalize(), freq="QE")]
+
+
+def _one_each(jobs: list[tuple[str, str, str, dict]]) -> str:
+    """Ask for each (folder, file, akshare function, arguments) that is not on disk; stop after 4 failures in a row."""
+    flows = DATA / "cn_flows"
+    todo = [j for j in jobs if not (flows / j[0] / f"{j[1]}.parquet").exists()]
+    streak, failed = 0, []
+    for i, (folder, key, f, kw) in enumerate(todo, 1):
+        try:
+            save_new(_text(ak(f, **kw)), flows / folder / f"{key}.parquet")
+            streak = 0
+        except Exception as e:  # noqa: BLE001 - a period without data fails in many ways; it is tried again next run
+            streak += 1
+            failed.append(f"{folder} {key}")
+            say(f"failed {folder} {key}: {type(e).__name__} {str(e)[:120]}")
+            if streak >= 4:
+                raise Stop(f"4 failures in a row, the last {folder} {key}: run again later") from None
+            time.sleep(20 * streak)
+        if i % 25 == 0 or i == len(todo):
+            say(f"{i}/{len(todo)} {folder} {key}")
+        time.sleep(1.2)
+    return f"{len(todo) - len(failed)} new files of {len(jobs)}" + (f", not answered: {', '.join(failed)}" if failed else "")
+
+
+def company_news() -> str:
+    """Shareholder counts, profit warnings and early results, by quarter."""
+    jobs = [("holders", q, "stock_zh_a_gdhs", {"symbol": q}) for q in _quarters("2012-12-31")]
+    jobs += [(n, q, f, {"date": q}) for n, f in (("warnings", "stock_yjyg_em"), ("early", "stock_yjkb_em")) for q in _quarters("2007-12-31")]
+    return _one_each(jobs)
+
+
+def etf_shares() -> str:
+    """Shares of every Shanghai fund on the last trading day of each finished week."""
+    cal = pd.to_datetime(pd.read_csv(_need(DATA / "qlib" / "cn_qlib" / "calendars" / "day.txt", "that builds cn_qlib"), header=None)[0])
+    cal = cal[(cal >= "2012-01-01") & (cal <= pd.Timestamp.today())]
+    week = cal.groupby(cal.dt.to_period("W")).last()
+    week = week[[p.end_time < pd.Timestamp.now() for p in week.index]]
+    return _one_each([("etf_shanghai", f"{d:%Y%m%d}", "fund_etf_scale_sse", {"date": f"{d:%Y%m%d}"}) for d in week])
+
+
+def hk_prices() -> str:
+    """The list of companies in both markets (once), and each one's Hong Kong prices, companies that left included."""
+    pairs = DATA / "cn_flows" / "ah_pairs.parquet"
+    if not pairs.exists():
+        save_new(ak("stock_zh_ah_name_tx").astype(str), pairs)
+    codes = [*pd.read_parquet(pairs)["代码"], *LEFT_HK]
+    return _one_each([("h_price", c, "stock_hk_hist_sina", {"symbol": c, "adjust": ""}) for c in dict.fromkeys(codes)])
+
+
+def match_names(pairs: pd.DataFrame, owners: pd.DataFrame) -> pd.DataFrame:
+    """Each Hong Kong share (h) with its mainland share (a): by today's company name, or from KNOWN and LEFT_HK."""
+    def clean(s):
+        return re.sub(r"\s|股份$|集团$|[-ＡA]$|-[UWB]+$|^\*?ST", "", str(s))
+
+    by = {clean(n): c for c, n in zip(owners["证券代码"], owners["证券简称"])}
+    p = pairs.drop_duplicates("代码")
+    t = pd.DataFrame({"h": p["代码"], "name": p["名称"]})
+    t["a"] = [KNOWN.get(c) or by.get(clean(n)) for c, n in zip(t.h, t.name)]
+    t = pd.concat([t, pd.DataFrame({"h": list(LEFT_HK), "name": "left Hong Kong", "a": list(LEFT_HK.values())})], ignore_index=True)
+    t["a"] = t.a.map(lambda c: None if c is None or c != c else ("SH" if c[0] == "6" else "SZ") + c)
+    return t
+
+
+def hk_match() -> str:
+    """Built once. The pairs decide what a study reads, so an existing file is never rebuilt here."""
+    f = DATA / "cn_flows" / "ah_match.parquet"
+    if f.exists():
+        return "the pairs are already matched and stay as they are"
+    t = match_names(pd.read_parquet(_need(DATA / "cn_flows" / "ah_pairs.parquet", "china-hk")),
+                    pd.read_parquet(_need(DATA / "cn_investors" / "owner.parquet", "china-market")))
+    save_new(t, f)
+    return f"{t.a.notna().sum()} of {len(t)} pairs matched; none for {t[t.a.isna()].name.tolist()}"
+
+
+def hk_dividends() -> str:
+    flows, new, none = DATA / "cn_flows", 0, []
+    for h in pd.read_parquet(_need(flows / "ah_match.parquet", "china-hk")).dropna().h:
+        f = flows / "h_dividend" / f"{h}.parquet"
+        if f.exists():
+            continue
+        for k in range(3):
+            try:
+                save_new(ak("stock_hk_dividend_payout_em", symbol=h).astype(str), f)
+                new += 1
+                break
+            except Exception as e:  # noqa: BLE001 - a company that never paid also ends here
+                say("no dividends", h, type(e).__name__, str(e)[:60])
+                time.sleep(3)
+        else:
+            none.append(h)
+        time.sleep(.7)
+    return f"{new} new files" + (f", none for {', '.join(none)}" if none else "")
+
+
+def state_holders() -> str:
+    """State shareholders among the ten largest holders of tradable shares, with publish dates: one file a type and year."""
+    cols = ("SECUCODE,END_DATE,NOTICE_DATE,UPDATE_DATE,HOLDER_NAME,HOLDER_CODE,HOLDER_NEWTYPE,HOLDER_RANK,HOLD_NUM,"
+            "FREE_HOLDNUM_RATIO,HOLD_NUM_CHANGE,HOLDER_STATE,SHARES_TYPE,HOLDER_MARKET_CAP")
+    new = 0
+    for kind, label in (("team", "国家队"), ("social", "社保")):
+        for y in range(LAST_HOLDER_YEAR, 2006, -1):
+            f = DATA / "cn_flows" / "state_holders" / f"{kind}_{y}.parquet"
+            if f.exists():
+                continue
+            d = eastmoney("RPT_F10_EH_FREEHOLDERS", cols, f"(HOLDER_NEWTYPE=\"{label}\")(END_DATE>='{y}-01-01')(END_DATE<='{y}-12-31')",
+                          "END_DATE,SECUCODE,HOLDER_RANK", .6)
+            save_new(d, f)
+            new += 1
+            say(kind, y, len(d), "rows")
+    return f"{new} new files, to {LAST_HOLDER_YEAR}"
+
+
+# ---- research data: company reports --------------------------------------------------------------------------------
+
+STATEMENTS = {
+    "cash": ("RPT_DMSK_FN_CASHFLOW", "NETCASH_OPERATE,CONSTRUCT_LONG_ASSET"),
+    "income": ("RPT_DMSK_FN_INCOME", "TOTAL_OPERATE_INCOME,OPERATE_COST,PARENT_NETPROFIT,DEDUCT_PARENT_NETPROFIT,OPERATE_PROFIT"),
+    "balance": ("RPT_DMSK_FN_BALANCE", "TOTAL_ASSETS,TOTAL_LIABILITIES,TOTAL_EQUITY,INVENTORY,ACCOUNTS_RECE,MONETARYFUNDS"),
+}
+
+
+def deadline(q: pd.Timestamp) -> pd.Timestamp:
+    """The last day a report of quarter `q` may be published."""
+    month, day = {3: (4, 30), 6: (8, 31), 9: (10, 31), 12: (4, 30)}[q.month]
+    return pd.Timestamp(q.year + (q.month == 12), month, day)
+
+
+def statements(now: pd.Timestamp | None = None) -> str:
+    """Income, balance and cash tables of every listed company, one file a table and quarter, newest first. A quarter is
+    fetched only after its deadline, so that a file is complete. NOTICE_DATE is sometimes that of a later reprint:
+    take the earliest of the three tables, or cn_statements/dates."""
+    now = now or pd.Timestamp.now()
+    root = DATA / "cn_statements"
+    new = 0
+    for q in pd.date_range("2005-12-31", now, freq="QE")[::-1]:
+        for t, (report, cols) in STATEMENTS.items():
+            f = root / t / f"{q:%Y%m%d}.parquet"
+            if f.exists() or deadline(q) >= now.normalize():
+                continue
+            d = eastmoney(report, f"SECUCODE,REPORT_DATE,NOTICE_DATE,{cols}", f"(REPORT_DATE='{q:%Y-%m-%d}')(SECURITY_TYPE_CODE=\"058001001\")", "SECUCODE")
+            if d.empty:
+                raise Stop(f"nothing for {t} {q:%Y-%m-%d}")
+            save_new(d, f)
+            new += 1
+            say(t, f"{q:%Y-%m-%d}", len(d), "rows")
+    return f"{new} new files"
+
+
+def report_dates() -> str:
+    """The first real publish date of every report. It appears the evening before ACTUAL_PUBLISH_DATE."""
+    cols, new = "SECUCODE,SECURITY_CODE,REPORT_DATE,FIRST_APPOINT_DATE,ACTUAL_PUBLISH_DATE,SECURITY_TYPE_CODE,IS_PUBLISH", 0
+    for q in pd.date_range("2005-12-31", LAST_REPORT_DATES, freq="QE")[::-1]:
+        f = DATA / "cn_statements" / "dates" / f"{q:%Y%m%d}.parquet"
+        if f.exists():
+            continue
+        d = eastmoney("RPT_PUBLIC_BS_APPOIN", cols, f"(REPORT_DATE='{q:%Y-%m-%d}')", "SECURITY_CODE")
+        if d.empty:
+            say(f"{q:%Y-%m-%d} nothing there")
+            continue
+        save_new(d, f)
+        new += 1
+        say("dates", f"{q:%Y-%m-%d}", len(d), "rows")
+    return f"{new} new files, to {LAST_REPORT_DATES}"
+
+
+def audit() -> str:
+    """Yearly audit opinions. NOTICE_DATE is wrong for old years (the next report's)."""
+    d = by_codes("RPT_F10_FINANCE_GBALANCE", "SECUCODE,REPORT_DATE,NOTICE_DATE,OPINION_TYPE", "SECUCODE", [secucode(s) for s in members()],
+                 "SECUCODE,REPORT_DATE", '(REPORT_TYPE="年报")').drop_duplicates(["SECUCODE", "REPORT_DATE"])
+    replace(d, DATA / "cn_statements" / "audit_opinion.parquet")
+    return f"{len(d)} yearly opinions of {d.SECUCODE.nunique()} companies"
+
+
+def _any_kind(what: str, columns: str | dict, codes: list[str], extra: str = "") -> pd.DataFrame:
+    """Eastmoney's company pages have a table for each kind of company: general, bank, broker, insurer. The first that
+    answers for a company counts."""
+    parts, left = [], list(codes)
+    for k in "GBSI":
+        if not left:
+            break
+        cols = columns[k] if isinstance(columns, dict) else columns
+        d = by_codes(f"RPT_F10_FINANCE_{k}{what}", f"SECUCODE,REPORT_DATE,NOTICE_DATE,{cols}", "SECUCODE", left, "SECUCODE,REPORT_DATE", extra)
+        if len(d):
+            parts.append(d)
+            left = [c for c in left if c not in set(d.SECUCODE)]
+    if not parts:
+        raise Stop(f"no {what} answer for any of {len(codes)} companies")
+    return pd.concat(parts, ignore_index=True).drop_duplicates(["SECUCODE", "REPORT_DATE"])
+
+
+def _joined(tables: dict[str, str | dict], codes: list[str], prefix: str) -> pd.DataFrame:
+    t = None
+    for what, cols in tables.items():
+        d = _any_kind(what, cols, codes)
+        if "OPERATE_INCOME" in d:  # banks, brokers and insurers call their sales this
+            sales = d.pop("OPERATE_INCOME")
+            d["TOTAL_OPERATE_INCOME"] = d["TOTAL_OPERATE_INCOME"].fillna(sales) if "TOTAL_OPERATE_INCOME" in d else sales
+        d = d.rename(columns={"NOTICE_DATE": f"{prefix}{what}"})
+        t = d if t is None else t.merge(d, on=["SECUCODE", "REPORT_DATE"], how="outer")
+    return t
+
+
+def fill() -> str:
+    """Companies the tables of `statements` and `audit` leave out (mostly dead ones, banks and insurers), from
+    Eastmoney's company pages. Written beside the main files."""
+    root = DATA / "cn_statements"
+    files = sorted((root / "income").glob("*.parquet"))
+    if not files:
+        raise Stop("cn_statements/income is empty: run the step statements first")
+    have = set(pd.concat([pd.read_parquet(f, columns=["SECUCODE"]) for f in files]).SECUCODE)
+    every = [secucode(s) for s in members()]
+    hole = [c for c in every if c not in have]
+    done = []
+    if hole:
+        first = _joined({"INCOME": "PARENT_NETPROFIT", "CASHFLOW": "NETCASH_OPERATE", "BALANCE": "TOTAL_EQUITY"}, hole, "n_")
+        second = _joined({"INCOME": {"G": "TOTAL_OPERATE_INCOME,OPERATE_COST", "B": "OPERATE_INCOME", "S": "OPERATE_INCOME", "I": "OPERATE_INCOME"},
+                          "BALANCE": "TOTAL_ASSETS,TOTAL_LIABILITIES"}, sorted(first.SECUCODE.unique()), "n2_")
+        replace(first, root / "statements_filled.parquet")
+        replace(second, root / "statements_filled2.parquet")
+        done.append(f"figures of {first.SECUCODE.nunique()} of {len(hole)} companies")
+    no_opinion = set(every) - set(pd.read_parquet(_need(root / "audit_opinion.parquet", "china-reports")).SECUCODE)
+    if no_opinion:
+        d = _any_kind("BALANCE", "OPINION_TYPE", sorted(no_opinion), '(REPORT_TYPE="年报")')
+        replace(d, root / "audit_opinion_filled.parquet")
+        done.append(f"opinions of {d.SECUCODE.nunique()} of {len(no_opinion)}")
+    return "; ".join(done) or "nothing to fill"
+
+
+def dividends() -> str:
+    """Cash dividends and share splits of every index member. Companies Eastmoney leaves out are counted."""
+    cols = ("SECURITY_CODE,SECURITY_NAME_ABBR,REPORT_DATE,PLAN_NOTICE_DATE,EQUITY_RECORD_DATE,EX_DIVIDEND_DATE,PRETAX_BONUS_RMB,"
+            "BONUS_IT_RATIO,BONUS_RATIO,IT_RATIO,TOTAL_SHARES,ASSIGN_PROGRESS,IMPL_PLAN_PROFILE")
+    codes = sorted({s[2:] for s in members()})
+    d = by_codes("RPT_SHAREBONUS_DET", cols, "SECURITY_CODE", codes, "SECURITY_CODE,REPORT_DATE", batch=50)
+    replace(d, DATA / "cn_flows" / "a_dividend.parquet")
+    return f"{len(d)} rows for {d.SECURITY_CODE.nunique()} of {len(codes)} companies"
+
+
+# ---- fresh data (cn_paper) -----------------------------------------------------------------------------------------
+
+def fresh_prices() -> str:
+    """The newest price release (about 580 MB, checksum tested) in place of the fresh copy. The old folder is moved
+    aside first and comes back if anything fails."""
+    p = DATA / "cn_paper"
+    with _open(PRICE_RELEASE) as r:
+        url = {x["name"]: x["browser_download_url"] for x in json.load(r)["assets"]}
+    if not {"qlib_bin.manifest.json", "qlib_bin.tar.gz"} <= set(url):
+        raise Stop("the newest price release is still being uploaded: run again later")
+    with _open(url["qlib_bin.manifest.json"]) as r:
+        m = json.load(r)
+    known = p / "release.json"
+    if known.exists() and (p / "qlib").is_dir() and json.loads(known.read_text(encoding="utf-8"))["release_tag"] == m["release_tag"]:
+        return f"prices already to {m['target_trade_date']}"
+    p.mkdir(parents=True, exist_ok=True)
+    archive, new, old, live = p / "qlib_bin.tar.gz", p / "qlib_new", p / "qlib_old", p / "qlib"
+    if old.exists() and not live.exists():
+        old.rename(live)  # a run was killed between the two moves
+    h = hashlib.sha256()
+    try:
+        with _open(url["qlib_bin.tar.gz"]) as s, open(archive, "wb") as o:
+            while b := s.read(1 << 20):
+                o.write(b)
+                h.update(b)
+        if m["archive_sha256"] != "sha256:" + h.hexdigest():
+            raise Stop("the price archive has a wrong checksum: the old prices stay")
+        shutil.rmtree(new, ignore_errors=True)
+        with tarfile.open(archive) as t:
+            t.extractall(new, filter="data")
+        top = next((d.parent.parent for d in new.rglob("day.txt")), None)
+        if top is None:
+            raise Stop("the price archive has no calendar: the old prices stay")
+        shutil.rmtree(old, ignore_errors=True)
+        if live.exists():
+            live.rename(old)
+        try:
+            top.rename(live)
+        except OSError:
+            if old.exists():
+                old.rename(live)
+            raise
+    finally:
+        archive.unlink(missing_ok=True)
+        shutil.rmtree(new, ignore_errors=True)
+    known.write_text(json.dumps(m), encoding="utf-8")
+    shutil.rmtree(old, ignore_errors=True)
+    return f"prices to {m['target_trade_date']}"
+
+
+def fresh_hk() -> str:
+    """Hong Kong prices of every pair again; a file younger than 8 hours is kept."""
+    folder, pairs = DATA / "cn_paper" / "h_price", pd.read_parquet(_need(DATA / "cn_flows" / "ah_match.parquet", "china-hk")).dropna()
+    failed = []
+    for h in pairs.h:
+        f = folder / f"{h}.parquet"
+        if f.exists() and time.time() - f.stat().st_mtime < 8 * 3600:
+            continue
+        try:
+            d = ak("stock_hk_hist_sina", symbol=h, adjust="")
+            d["date"] = d["date"].astype(str)
+            _write(d, f)
+        except Exception as e:  # noqa: BLE001 - a share that left Hong Kong keeps its old prices
+            failed.append(h)
+            say("failed", h, type(e).__name__, str(e)[:80])
+            source = DATA / "cn_flows" / "h_price" / f"{h}.parquet"
+            if not f.exists() and source.exists():
+                f.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, f)
+            if len(failed) >= 8:
+                raise Stop("8 Hong Kong prices failed: run again later") from None
+        time.sleep(1)
+    return f"Hong Kong prices of {len(pairs)} pairs" + (f", old ones kept for {', '.join(failed)}" if failed else "")
+
+
+def fresh_other() -> str:
+    rates, by_date = ak("fx_central_parity_safe").astype(str), ak("stock_industry_clf_hist_sw").astype(str)
+    if len(by_date) < 10000 or rates.empty:
+        raise Stop(f"only {len(by_date)} sector rows and {len(rates)} rates: nothing saved")
+    _write(rates, DATA / "cn_paper" / "fx.parquet")
+    _write(by_date, DATA / "cn_paper" / "sectors.parquet")
+    return "rates and sectors"
+
+
+def fresh_values(day: str, today: pd.Timestamp | None = None) -> str:
+    """Book value and close of every A share on `day`, saved once. Only within 5 days: Eastmoney later rewrites old
+    dates with reports that were not out yet."""
+    d = pd.Timestamp(day)
+    f = DATA / "cn_paper" / "values" / f"{d:%Y%m%d}.parquet"
+    if f.exists():
+        return f"the values of {day} are already saved and stay as they are"
+    age = ((today or pd.Timestamp.today()).normalize() - d).days
+    if not 0 <= age <= 5:
+        raise Stop(f"{day} is {'in the future' if age < 0 else 'too old: the site may already hold later reports for it'}")
+    x = eastmoney("RPT_VALUEANALYSIS_DET", "SECUCODE,PB_MRQ,CLOSE_PRICE", f"(TRADE_DATE='{d:%Y-%m-%d}')", "SECURITY_CODE")
+    if len(x) <= 5000:
+        raise Stop(f"only {len(x)} companies for {day}: not a trading day, or not out yet")
+    x.index = x.SECUCODE.str[-2:] + x.SECUCODE.str[:6]
+    save_new(x.rename(columns={"PB_MRQ": "pb", "CLOSE_PRICE": "close"})[["pb", "close"]].astype(float), f)
+    return f"book values of {len(x)} companies on {day}"
+
+
+# ---- the registry --------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Step:
+    name: str
+    fn: Callable[[], str]
+    writes: str     # under SOPHIE_QUANT_DATA
+    replaces: bool  # False: only adds files that are missing
+
+
+# In the order to run them on an empty disk: china-hk needs the owners from china-market.
+JOBS: dict[str, list[Step]] = {
+    "china-market": [
+        Step("fx", fx, "cn_flows/fx.parquet", True),
+        Step("sectors", sectors, "cn_sectors", True),
+        Step("owner", owner, "cn_investors/owner.parquet", True),
+        Step("investors", investors, "cn_investors", True),
+    ],
+    "china-hk": [
+        Step("hk-prices", hk_prices, "cn_flows/h_price", False),
+        Step("hk-match", hk_match, "cn_flows/ah_match.parquet", False),
+        Step("hk-dividends", hk_dividends, "cn_flows/h_dividend", False),
+    ],
+    "china-flows": [
+        Step("company-news", company_news, "cn_flows", False),
+        Step("etf-shares", etf_shares, "cn_flows/etf_shanghai", False),
+        Step("state-holders", state_holders, "cn_flows/state_holders", False),
+    ],
+    "china-reports": [
+        Step("statements", statements, "cn_statements", False),
+        Step("report-dates", report_dates, "cn_statements/dates", False),
+        Step("audit", audit, "cn_statements/audit_opinion.parquet", True),
+        Step("fill", fill, "cn_statements", True),
+        Step("dividends", dividends, "cn_flows/a_dividend.parquet", True),
+    ],
+    "china-fresh": [
+        Step("prices", fresh_prices, "cn_paper/qlib", True),
+        Step("hk", fresh_hk, "cn_paper/h_price", True),
+        Step("other", fresh_other, "cn_paper", True),
+    ],
+}
+
+
+@contextmanager
+def lock(state: Path):
+    """One China job at a time: they share sites that limit callers, and folders."""
+    state.mkdir(parents=True, exist_ok=True)
+    f = state / "running.lock"
+    if f.exists() and time.time() - f.stat().st_mtime > LOCK_HOURS * 3600:
+        f.unlink(missing_ok=True)
+    try:
+        fd = os.open(f, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        raise Stop(f"another China job is running (or was killed: then delete {f})") from None
+    try:
+        os.write(fd, f"{os.getpid()} {datetime.now():%Y-%m-%d %H:%M:%S}".encode())
+        os.close(fd)
+        yield
+    finally:
+        f.unlink(missing_ok=True)
+
+
+def _status(name: str, ok: bool, summary: str) -> dict:
+    s = {"ok": ok, "synced_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "summary": summary}
+    tmp = STATE / f"{name}.json.tmp"
+    tmp.write_text(json.dumps(s, indent=1, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, STATE / f"{name}.json")
+    return s
+
+
+def run_steps(name: str, steps: list[Step]) -> dict:
+    """Run steps in order under the lock and write data/china_data/<name>.json. The first failure ends the job: later
+    steps may need its files, and mostly ask the same site."""
+    try:
+        with lock(STATE):
+            done = []
+            for s in steps:
+                say(f"== {s.name}")
+                try:
+                    done.append(f"{s.name}: {s.fn()}")
+                    say(done[-1])
+                except Exception as e:  # noqa: BLE001 - every failure must reach the status file
+                    why = str(e) if isinstance(e, Stop) else f"{type(e).__name__}: {str(e)[:300]}"
+                    return _status(name, False, f"stopped at {s.name}: {why}" + (f" (done before: {'; '.join(done)})" if done else ""))
+            return _status(name, True, "; ".join(done))
+    except Stop as e:  # the lock: the running job owns the status file
+        return {"ok": False, "summary": str(e), "synced_at": ""}
+
+
+def plan(name: str) -> str:
+    """What a run would do, without asking any site or writing anything."""
+    lines = [f"{name}, in this order (data folder {DATA}):"]
+    for s in JOBS[name]:
+        p = DATA / s.writes
+        there = f"last written {datetime.fromtimestamp(p.stat().st_mtime):%Y-%m-%d %H:%M}" if p.exists() else "not there yet"
+        what = "replaces files" if s.replaces else "adds only what is missing"
+        lines.append(f"- {s.name}: {what} in {s.writes} ({there})")
+    return "\n".join(lines)

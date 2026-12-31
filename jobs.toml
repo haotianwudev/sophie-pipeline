@@ -63,3 +63,53 @@ dry_run = ["spx-option-snapshot/run.py", "--dry-run"]
 writes = "cloud"
 overwrites = "the Cloud Run job's Postgres rows and GCS objects (not run from here)"
 takes = "1 min"
+
+# China A-share and Hong Kong data for research (docs/china-data.md), in the order to run them on an empty disk. They
+# write under SOPHIE_QUANT_DATA, one at a time (a shared lock). A replaced research file is kept in cn_superseded/.
+
+[jobs.china-market]
+about = "China: yuan rates, Shenwan sectors, controlling owners, margin, northbound flows, new accounts, market P/E"
+run = ["china-data/run.py", "china-market"]
+dry_run = ["china-data/run.py", "china-market", "--dry-run"]
+writes = "local"
+overwrites = "cn_flows/fx.parquet, cn_sectors and cn_investors (the old files are kept in cn_superseded)"
+status = "data/china_data/china-market.json"
+takes = "2 min"
+
+[jobs.china-hk]
+about = "China: companies listed in both markets, their Hong Kong prices and dividends; needs china-market once"
+run = ["china-data/run.py", "china-hk"]
+dry_run = ["china-data/run.py", "china-hk", "--dry-run"]
+writes = "local"
+overwrites = "nothing: only adds missing files to cn_flows"
+status = "data/china_data/china-hk.json"
+takes = "10 min the first time"
+
+[jobs.china-flows]
+about = "China: shareholder counts, profit warnings, early results, weekly fund shares, state shareholders"
+run = ["china-data/run.py", "china-flows"]
+dry_run = ["china-data/run.py", "china-flows", "--dry-run"]
+writes = "local"
+overwrites = "nothing: only adds missing files to cn_flows"
+status = "data/china_data/china-flows.json"
+takes = "1 min; an hour the first time"
+timeout = 14400
+
+[jobs.china-reports]
+about = "China: company reports by quarter, real publish dates, audit opinions, dividends, dead companies filled in"
+run = ["china-data/run.py", "china-reports"]
+dry_run = ["china-data/run.py", "china-reports", "--dry-run"]
+writes = "local"
+overwrites = "the audit, filled and dividend files in cn_statements and cn_flows (the old files are kept in cn_superseded)"
+status = "data/china_data/china-reports.json"
+takes = "15 min; hours the first time"
+timeout = 28800
+
+[jobs.china-fresh]
+about = "China: the newest prices, Hong Kong prices, rates and sectors for the current month; never while a month-end record runs"
+run = ["china-data/run.py", "china-fresh"]
+dry_run = ["china-data/run.py", "china-fresh", "--dry-run"]
+writes = "local"
+overwrites = "the fresh copy cn_paper (prices, Hong Kong prices, rates, sectors); the research data stay as they are"
+status = "data/china_data/china-fresh.json"
+takes = "15 min"
