@@ -22,7 +22,14 @@ uv run python china-data/run.py china-reports --step audit
 uv run python china-data/run.py china-fresh --values 2026-12-31
 ```
 
-SOPHIE sees the same jobs in `/pipeline`; a real run asks first. Each run writes `data/china_data/<job>.json`
+**From SOPHIE**, in any window: ask "update the China flows data", or open `/pipeline`. She sees what each job is for,
+can dry-run it, and asks before a real run. **From Claude Code or another folder:**
+
+```bash
+uv run --project F:\workspace\sophie-pipeline python F:\workspace\sophie-pipeline\china-data\run.py china-flows
+```
+
+Each run writes `data/china_data/<job>.json`
 (`ok`, `summary`, `synced_at`).
 
 ## Rules

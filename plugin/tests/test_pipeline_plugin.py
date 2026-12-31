@@ -138,6 +138,9 @@ def test_tools_reply_with_next_steps_and_ask_forces_as_of(root):
     ts = {t.name: t for t in tools.make_tools(root, runner=schtasks(), popen=lambda *a, **k: started.append(a), ask_runner=ask_runner)}
     out = ts["pipeline_status"].invoke({})
     assert "Next: read pipeline_logs('chain'), then pipeline_dry_run('chain')" in out
+    one, js = ts["pipeline_status"].invoke({"job": "chain"}), jobs.load(root)
+    assert all(j.about in out for j in js.values())  # what each job is for
+    assert f"a real run replaces: {js['chain'].overwrites}" in one  # the words pipeline_run asks for
     assert "ERROR: db down" in ts["pipeline_logs"].invoke({"job": "upload"})
     assert "Next: if the user wants it, pipeline_run" in ts["pipeline_dry_run"].invoke({"job": "chain"})
     assert ts["pipeline_run"].invoke({"job": "upload", "overwrites": "x"}).startswith("Error: overwrites must repeat")
