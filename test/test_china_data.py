@@ -406,3 +406,23 @@ def test_ts_all_follows_a_page_cut_at_a_round_count(monkeypatch):
     asked.clear()  # a round count that is the whole answer: one more call, which comes back empty
     monkeypatch.setattr(cd, "ts", lambda *a, **k: asked.append(k.get("offset", 0)) or pd.DataFrame({"x": range(0 if k.get("offset") else 3000)}))
     assert len(cd.ts_all("moneyflow", trade_date="20170619")) == 3000 and asked == [0, 3000]
+
+
+def test_reference_tables_are_replaced_only_when_whole(monkeypatch):
+    asked = []
+
+    def fake_ts(api_name, fields="", pause=cd.XUNXIAOTONG_PAUSE, timeout=60, **params):
+        asked.append(api_name)
+        n = {"trade_cal": 8000, "index_daily": 5000, "index_weight": 2500, "index_member_all": 3000, "namechange": 12000}[api_name]
+        if params.get("offset"):
+            n = 0
+        return pd.DataFrame({"trade_date": ["20261231"] * n, "x": range(n)})
+
+    monkeypatch.setattr(cd, "ts", fake_ts)
+    msg = cd.tushare_reference(pd.Timestamp("2026-12-31"))
+    assert "index members" in msg and all((cd.DATA / "cn_tushare" / f"{f}.parquet").exists()
+                                         for f in ("trade_cal", "index_daily", "index_weight", "sw_members", "namechange"))
+    assert asked.count("index_weight") == 2 * 22  # two indexes, 2005 to 2026, a year a call
+    monkeypatch.setattr(cd, "ts", lambda *a, **k: pd.DataFrame({"trade_date": ["20261231"] * 3}))
+    with pytest.raises(cd.Stop, match="nothing replaced"):
+        cd.tushare_reference(pd.Timestamp("2026-12-31"))

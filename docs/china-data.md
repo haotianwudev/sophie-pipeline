@@ -10,6 +10,7 @@ jobs: the `china-*` entries of `jobs.toml`; tests: `test/test_china_data.py`. Fi
 |---|---|---|---|---|
 | `china-tushare` *(default)* | listed + delisted stock master, daily valuations/turnover (`daily_basic`), limit-up/down (`stk_limit`), OHLCV + `adj_factor`, order-size `moneyflow`, `margin_detail`, `sw_daily` + `index_dailybasic` | `cn_tushare` | XunXiaoTong (15k-pt Tushare relay, key in `SOPHIE_HOME/.env`) | replaces master, adds missing days |
 | `china-tushare-factors` | quarterly VIP statements (`income/balance/cashflow/fina_indicator/forecast_vip`), broker forecasts (`report_rc`), lock-up expiries (`share_float`), convertible bonds (`cb_basic/cb_daily`), `top_list` | `cn_tushare` | XunXiaoTong (15k-pt Tushare relay) | replaces `cb_basic`, adds missing quarters/days |
+| `china-factors` | the factor zoo's set version 1 from the Tushare files (26 factors, 7 family scores, the equal-weight mix `All`, `member`, `safe`, `st`, `sector`) for CSI 300+500 members at every month end since 2005 | `cn_factors/zoo_v1_ts` (`values.parquet`, `meta.json`) | the files of the two jobs above; asks no site | replaces |
 | `china-market` | yuan rates, Shenwan sectors, controlling owners, margin, northbound flows, new accounts, market P/E | `cn_flows/fx.parquet`, `cn_sectors`, `cn_investors` | akshare | replaces |
 | `china-hk` | companies listed in both markets, their Hong Kong prices and dividends | `cn_flows` | akshare | adds |
 | `china-flows` | shareholder counts, profit warnings, early results, weekly fund shares, state shareholders | `cn_flows` | akshare, Eastmoney | adds |
@@ -45,6 +46,22 @@ two trading days after each month end, the days a monthly book trades, about a t
 without it fills in the rest), `CN_TUSHARE_VIP_START` (quarterly statements).
 An answer with a round number of rows (1,000 or more) is followed by the next page (`ts_all`): Tushare stops at its cap
 for one call without saying so (`balancesheet_vip` gave 7,000 of a quarter's 8,651 rows, 2026-12-31).
+
+**`china-tushare --step reference`** (about 60 calls, replaces): the SSE calendar to the end of the year, CSI 300 and
+500 closes, their members month by month (`index_weight`), Shenwan 2021 membership with its dates (`sw_members`) and
+every company name with its dates (`namechange`, for ST). `china-factors` needs them.
+
+**The long backfill** (`china-data/backfill.py`, log `data/china_data/backfill.log`): the steps above in chunks, from
+2005 for prices, valuations and sectors and from 2004 for the statements. Each chunk is an ordinary `run.py --step`
+under the lock; while a month-end record is due it keeps 10 minutes before and 45 after each slot of
+`sophie-china-month-end` free; a stop is tried once more after 30 minutes, a second stop ends it. Start it again any
+time: it goes on where it stopped.
+
+**`china-factors`** follows the zoo's definitions (quant-wiki `strategies/china/zoo.py`, `FINAL`, tag
+`china-zoo-v1-paper-start`) with three differences: company reports as first published (the first version of each
+quarter, from its `f_ann_date`; a late report counts only from that day, never from the legal deadline), profit and cash
+yield from the reports over market value (Tushare leaves the P/E of a loss-maker empty), and members, sectors and ST from
+Tushare. It does not change the frozen paper record, which keeps its own code.
 
 **What else the relay offers:** `china-data/tushare_probe.py` makes one call to each of 150 Tushare Pro endpoints;
 the answer of 2026-12-31 (127 answer, with their columns) is `docs/tushare_probe_2026-12-31.json`, and the summary is in

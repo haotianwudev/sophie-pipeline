@@ -1,0 +1,277 @@
+"""China factors from Tushare: the factor zoo's set version 1 (26 factors in 7 families, and their equal-weight mix) for
+CSI 300 and 500 members at every month end, built once here so that research and the paper records read one table.
+
+The definitions are those of the zoo (quant-wiki strategies/china/zoo.py, `FINAL`, frozen at the tag
+`china-zoo-v1-paper-start`; marks in SOPHIE's wiki research/china-factor-zoo-simple-test). Differences, on purpose:
+- every input is a Tushare file under cn_tushare (china-tushare, china-tushare-factors); no site is asked here;
+- company reports **as first published:** for each company and quarter only the first version is used, known from its
+  first announcement (`f_ann_date`); restatements are never used (the second opinion's main point, step 8). The zoo
+  moved a quarter published more than 125 days late to its legal deadline, because Eastmoney dated some reprints; a
+  first announcement is a true date, so here a late report counts only from the day it came out;
+- profit and cash yield from the reports (TTM profit, TTM operating cash flow over market value), not from P/E:
+  Tushare leaves the P/E of a loss-maker empty, which would lose the bottom of the factor;
+- members from `index_weight` month by month, sectors from Shenwan 2021 (`sw_members`), ST from `namechange`.
+A factor is known at the close of the month end; the paper rule buys at the next close.
+
+    build() -> str    writes cn_factors/zoo_v1_ts/values.parquet (month_end, ts_code) and meta.json
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import china_data as cd
+
+VERSION = "zoo-v1-ts"
+FAMILIES = {  # set version 1 (zoo.py FINAL)
+    "Value": ["profit_yield", "book_yield", "sales_yield", "cash_yield", "sector_value"],
+    "Quality": ["roe", "gross_profit", "cash_behind_profit", "low_debt", "steady_profit"],
+    "Improvement": ["roe_change", "surprise", "sales_growth", "margin_change"],
+    "Past price": ["reversal", "momentum_12", "near_high"],
+    "Low risk": ["calm", "low_beta", "no_jump", "own_risk"],
+    "Trading": ["low_turnover", "drying_up", "illiquid", "even_turnover"],
+    "Size": ["small"],
+}
+FACTORS = [f for v in FAMILIES.values() for f in v]
+FIN_SECTORS = ("银行", "非银金融")  # banks, brokers and insurers: no gross margin, cash or debt factors, as the zoo
+START = "2005-01-01"
+
+
+def ts_dir() -> Path:
+    return cd.DATA / "cn_tushare"
+
+
+def out_dir() -> Path:
+    return cd.DATA / "cn_factors" / "zoo_v1_ts"
+
+
+# ---- inputs ---------------------------------------------------------------------------------------------------------
+
+def daily(folder: str, cols: list[str], codes: list[str] | None = None, start: str = START) -> dict[str, pd.DataFrame]:
+    """One wide table (trading days x ts_code) per column, from the day files of cn_tushare/<folder>."""
+    files = sorted(p for p in (ts_dir() / folder).glob("*.parquet") if p.stem >= start.replace("-", ""))
+    if not files:
+        raise cd.Stop(f"no day files in cn_tushare/{folder}: run china-tushare first")
+    parts = []
+    for p in files:
+        d = pd.read_parquet(p, columns=["ts_code", *cols])
+        if codes is not None:
+            d = d[d.ts_code.isin(codes)]
+        d.insert(0, "date", pd.Timestamp(p.stem))
+        parts.append(d)
+    d = pd.concat(parts, ignore_index=True).drop_duplicates(["date", "ts_code"])
+    return {c: d.pivot(index="date", columns="ts_code", values=c).astype(float) for c in cols}
+
+
+def month_ends(cal: pd.DataFrame, last: pd.Timestamp) -> pd.DatetimeIndex:
+    """The last open SSE day of each month, up to `last` (the newest day on disk)."""
+    open_ = pd.DatetimeIndex(sorted(pd.to_datetime(cal.loc[cal.is_open.astype(int) == 1, "cal_date"].astype(str))))
+    s = pd.Series(open_, open_)
+    ends = pd.DatetimeIndex(s.groupby(open_.to_period("M")).max().to_numpy())
+    return ends[(ends >= pd.Timestamp(START)) & (ends <= last)]
+
+
+def members(w: pd.DataFrame, me: pd.DatetimeIndex) -> pd.DataFrame:
+    """In CSI 300 or 500 at each month end: the newest `index_weight` list of each index not after that day."""
+    w = w.assign(d=pd.to_datetime(w.trade_date.astype(str)))
+    out = pd.DataFrame(False, index=me, columns=sorted(w.con_code.unique()))
+    for _, g in w.groupby("index_code"):
+        lists = {d: set(x.con_code) for d, x in g.groupby("d")}
+        dates = pd.DatetimeIndex(sorted(lists))
+        for m in me:
+            k = dates.searchsorted(m, side="right") - 1
+            if k >= 0 and (m - dates[k]).days <= 62:  # a list older than two months is not used
+                out.loc[m, list(lists[dates[k]])] = True
+    return out
+
+
+def sectors(sw: pd.DataFrame, me: pd.DatetimeIndex, codes: list[str]) -> pd.DataFrame:
+    """Shenwan 2021 level-1 sector name of each stock at each month end, from the membership dates."""
+    day = lambda x: pd.to_datetime(x.astype("string"), format="%Y%m%d", errors="coerce")
+    sw = sw.assign(a=day(sw.in_date), b=day(sw.out_date).fillna(pd.Timestamp.max))
+    out = pd.DataFrame(None, index=me, columns=codes, dtype=object)
+    for r in sw[sw.ts_code.isin(codes)].itertuples(index=False):
+        out.loc[(me >= r.a) & (me < r.b), r.ts_code] = r.l1_name
+    return out
+
+
+def st_flags(names: pd.DataFrame, me: pd.DatetimeIndex, codes: list[str]) -> pd.DataFrame:
+    """Under ST (*ST, ST, SST, S*ST) at each month end, from the company names and their dates."""
+    n = names[names.ts_code.isin(codes) & names.name.str.contains("ST", na=False)]
+    a = pd.to_datetime(n.start_date.astype("string"), format="%Y%m%d", errors="coerce")
+    b = pd.to_datetime(n.end_date.astype("string"), format="%Y%m%d", errors="coerce").fillna(pd.Timestamp.max)
+    out = pd.DataFrame(False, index=me, columns=codes)
+    for code, x, y in zip(n.ts_code, a, b):
+        if pd.notna(x):
+            out.loc[(me >= x) & (me <= y), code] = True
+    return out
+
+
+def first_published(api: str, cols: list[str], codes: list[str]) -> pd.DataFrame:
+    """Consolidated reports (report_type 1), the first version of each company and quarter, with its first announcement."""
+    files = sorted((ts_dir() / api).glob("*.parquet"))
+    if not files:
+        raise cd.Stop(f"no quarterly files in cn_tushare/{api}: run china-tushare-factors first")
+    d = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+    d = d[d.ts_code.isin(codes) & (d.report_type.astype(str) == "1")]
+    d = d.assign(q=pd.to_datetime(d.end_date.astype(str)),
+                 n=pd.to_datetime(d.f_ann_date.fillna(d.ann_date).astype(str), errors="coerce"),
+                 u=pd.to_numeric(d.get("update_flag", 0), errors="coerce").fillna(0))
+    d = d.dropna(subset=["n"]).sort_values(["n", "u"]).drop_duplicates(["ts_code", "q"])
+    return d[["ts_code", "q", "n", *cols]]
+
+
+class Reports:
+    """The zoo's report arithmetic (ah2_screen.py) on first-published Tushare reports."""
+
+    def __init__(self, codes: list[str], me: pd.DatetimeIndex):
+        inc = first_published("income_vip", ["n_income_attr_p", "total_revenue", "oper_cost"], codes)
+        bal = first_published("balancesheet_vip", ["total_assets", "total_liab", "total_hldr_eqy_inc_min_int"], codes)
+        cfl = first_published("cashflow_vip", ["n_cashflow_act"], codes)
+        last = min(x.q.max() for x in (inc, bal, cfl))  # a quarter counts once all three tables have it
+        self.Q = pd.date_range(min(x.q.min() for x in (inc, bal, cfl)), last, freq="QE")
+        self.me, self.codes = me, codes
+        wide = lambda d, c: d.pivot(index="q", columns="ts_code", values=c).reindex(index=self.Q, columns=codes)
+        self.W = {c: wide(d, c).astype(float) for d, cs in ((inc, ["n_income_attr_p", "total_revenue", "oper_cost"]),
+                                                             (bal, ["total_assets", "total_liab", "total_hldr_eqy_inc_min_int"]),
+                                                             (cfl, ["n_cashflow_act"])) for c in cs}
+        first = np.fmin.reduce([wide(d, "n").apply(pd.to_datetime).to_numpy("datetime64[ns]") for d in (inc, bal, cfl)])
+        self.pub = first  # the first announcement; a quarter never announced is never used
+        self.dec = np.repeat(np.array(self.Q.month == 12)[:, None], len(codes), axis=1)
+
+    def ttm(self, x: pd.DataFrame) -> pd.DataFrame:
+        ann = x.where(self.dec).ffill(limit=3)
+        return x.where(self.dec, x + ann.shift() - x.shift(4))
+
+    def newest(self, v: pd.DataFrame, age: int = 200) -> pd.DataFrame:
+        """The newest published value at each month end, not older than `age` days after its publication."""
+        a, have = v.to_numpy(float), v.notna().to_numpy()
+        out = np.full((len(self.me), len(self.codes)), np.nan)
+        for i, d in enumerate(self.me.to_numpy("datetime64[ns]")):
+            ok = have & (self.pub < d) & (d - self.pub <= np.timedelta64(age, "D"))
+            k = len(self.Q) - 1 - ok[::-1].argmax(0)
+            out[i] = np.where(ok.any(0), a[k, np.arange(a.shape[1])], np.nan)
+        return pd.DataFrame(out, self.me, self.codes)
+
+
+# ---- the factors ------------------------------------------------------------------------------------------------------
+
+def price_factors(px, amt, turn, pb, ps, ix, me, U, sec) -> dict[str, pd.DataFrame]:
+    """As zoo.price_factors, on Tushare prices (back-adjusted close), turnover and valuations; the month-end value."""
+    r = px.ffill(limit=250).pct_change(fill_method=None).where(px.notna())
+    m = ix.reindex(px.index).pct_change(fill_method=None)
+    up = (1 + r.fillna(0)).cumprod().where(px.notna())
+    vm = m.rolling(250, min_periods=180).var()
+    beta = r.rolling(250, min_periods=180).cov(m).div(vm, axis=0)
+    own = (r.rolling(250, min_periods=180).var() - (beta ** 2).mul(vm, axis=0)).clip(lower=0) ** .5
+    roll = lambda x, n: x.rolling(n, min_periods=n // 2)
+    at = lambda x: x.reindex(me)
+    amt, turn = amt.where(amt > 0), turn.where(turn > 0)
+    bp = (1 / pb.where(pb > 0)).reindex(me).where(U)
+    s = pd.DataFrame({"b": bp.stack(), "sec": sec.where(U).stack()}).dropna()
+    g = s.groupby([s.index.get_level_values(0), "sec"]).b
+    sv = (s.b - g.transform("mean"))[g.transform("count") >= 5].unstack().reindex(index=me, columns=px.columns)
+    return {"book_yield": bp, "sales_yield": at(1 / ps.where(ps > 0)), "sector_value": sv,
+            "reversal": -at(up / up.shift(21) - 1), "momentum_12": at(up.shift(21) / up.shift(250) - 1),
+            "near_high": at(up / up.rolling(250, min_periods=180).max()),
+            "calm": -at(r.rolling(60, min_periods=40).std()), "low_beta": -at(beta), "no_jump": -at(r.rolling(21, min_periods=10).max()), "own_risk": -at(own),
+            "low_turnover": -at(roll(turn, 20).mean()), "drying_up": -at(roll(turn, 20).mean() / roll(turn, 250).mean()),
+            "illiquid": at(roll(r.abs() / amt, 20).mean()), "even_turnover": -at(roll(turn, 250).std() / roll(turn, 250).mean()),
+            "small": -at(np.log((amt / turn * 100).ffill(limit=20)))}
+
+
+def report_factors(rep: Reports, mv: pd.DataFrame, fin: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], dict[str, pd.DataFrame]]:
+    """As zoo.report_factors, and the two yields from reports; also the screen's inputs (newest year, four quarters, equity)."""
+    W = rep.W
+    sales, costs, assets, debts = W["total_revenue"], W["oper_cost"], W["total_assets"].where(W["total_assets"] > 0), W["total_liab"]
+    profit, eq = W["n_income_attr_p"], W["total_hldr_eqy_inc_min_int"]
+    equity = eq.where(eq > 0)
+    year, cash = rep.ttm(profit), rep.ttm(W["n_cashflow_act"])
+    q1 = pd.Series(rep.Q.month == 3, rep.Q)
+    single = profit.where(q1, profit - profit.shift(1), axis=0)
+    quarter = sales.where(q1, sales - sales.shift(1), axis=0)
+    gm = 1 - rep.ttm(costs) / rep.ttm(sales).where(lambda x: x > 0)
+    roe = year / equity
+    step = single - single.shift(4)
+    x = {"roe": roe, "cash_behind_profit": (cash - year) / equity, "low_debt": -debts / assets,
+         "steady_profit": -(single.div(equity)).rolling(8, min_periods=6).std(), "roe_change": roe - roe.shift(4),
+         "margin_change": gm - gm.shift(4), "gross_profit": rep.ttm(sales - costs) / assets,
+         "sales_growth": quarter / quarter.shift(4).where(lambda z: z > 0) - 1,
+         "surprise": step / step.rolling(8, min_periods=6).std().where(lambda z: z > 0)}
+    x = {k: rep.newest(z.replace([np.inf, -np.inf], np.nan)) for k, z in x.items()}
+    x = {k: z.where(~fin) if k in ("cash_behind_profit", "gross_profit", "low_debt", "margin_change") else z for k, z in x.items()}
+    value = (mv * 1e4).reindex(index=rep.me, columns=rep.codes)  # total_mv is in 10,000 yuan
+    x["profit_yield"] = rep.newest(year) / value
+    x["cash_yield"] = rep.newest(cash) / value
+    screen = {"year": rep.newest(profit.where(rep.dec), 400), "four": rep.newest(year), "equity": rep.newest(eq)}
+    return x, screen
+
+
+def mix(v: dict[str, pd.DataFrame], safe: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """zoo.values: each factor ranked among the safe members; a family is the mean of its ranks (at least half of them),
+    ranked again; All is the mean of the seven family ranks (at least four)."""
+    rank = {k: v[k].where(safe).rank(axis=1, pct=True) for k in FACTORS}
+
+    def mean(names, src, need):
+        a = np.stack([src[k].to_numpy(float) for k in names])
+        n = np.isfinite(a).sum(0)
+        return pd.DataFrame(np.where(n >= need, np.nansum(a, 0) / np.maximum(n, 1), np.nan), safe.index, safe.columns)
+
+    fam = {f: mean(n, rank, -(-len(n) // 2)) for f, n in FAMILIES.items() if f != "Size"}
+    again = {f: x.rank(axis=1, pct=True) for f, x in fam.items()} | {"Size": rank["small"]}
+    return {f"family_{k.lower().replace(' ', '_')}": x for k, x in fam.items()} | {"All": mean(list(again), again, 4)}
+
+
+def build() -> str:
+    t = ts_dir()
+    need = [t / f"{f}.parquet" for f in ("trade_cal", "index_daily", "index_weight", "sw_members", "namechange")]
+    if missing := [p.name for p in need if not p.exists()]:
+        raise cd.Stop(f"missing {', '.join(missing)} in cn_tushare: run china-tushare --step reference first")
+    cal, idx, w, sw, names = (pd.read_parquet(p) for p in need)
+    codes = sorted(w.con_code.unique())  # every stock ever in CSI 300 or 500
+    d = daily("daily", ["close", "amount"], codes)
+    p, amt = d["close"], d["amount"] * 1000  # amount in thousand yuan
+    adj = daily("adj_factor", ["adj_factor"], codes)["adj_factor"]
+    b = daily("daily_basic", ["turnover_rate", "pb", "ps_ttm", "total_mv"], codes)
+    days = p.index
+    me = month_ends(cal, days[-1])
+    codes = [c for c in codes if c in p.columns]
+    p, adj, amt = (x.reindex(index=days, columns=codes) for x in (p, adj, amt))
+    turn, pb, ps, mv = (b[c].reindex(index=days, columns=codes) for c in ("turnover_rate", "pb", "ps_ttm", "total_mv"))
+    px = p * adj.ffill()
+    ix = idx[idx.ts_code == "000300.SH"].assign(d=lambda x: pd.to_datetime(x.trade_date.astype(str))).set_index("d").close.sort_index()
+    U = members(w, me).reindex(columns=codes, fill_value=False) & px.reindex(me).notna()
+    sec = sectors(sw, me, codes)
+    fin = sec.isin(FIN_SECTORS)
+    rep = Reports(codes, me)
+    v = price_factors(px, amt, turn, pb, ps, ix, me, U, sec)
+    rf, sc = report_factors(rep, mv.reindex(me), fin)
+    v |= rf
+    idle = px.notna().rolling(20, min_periods=1).sum().reindex(me).eq(0)
+    st = st_flags(names, me, codes)
+    trouble = (sc["year"].lt(0) & sc["four"].lt(0)) | st | sc["equity"].lt(0) | idle  # zoo: trouble2 | never
+    safe = U & ~trouble
+    v = {k: v[k].reindex(index=me, columns=codes).where(U) for k in FACTORS}
+    v |= mix(v, safe)
+    cols = {"member": U, "safe": safe, "st": st & U, "sector": sec.where(U)} | v
+    out = pd.concat({k: x.stack(future_stack=True) for k, x in cols.items()}, axis=1)
+    out.index.names = ["month_end", "ts_code"]
+    out = out[out.member.astype(bool)]
+    out["member"], out["safe"], out["st"] = out.member.astype(bool), out.safe.astype(bool), out.st.astype(bool)
+    o = out_dir()
+    cd.replace(out.reset_index(), o / "values.parquet")
+    cover = {k: round(float(out.loc[out.safe, k].notna().mean()), 4) for k in [*FACTORS, "All"]}
+    meta = {"version": VERSION, "built": datetime.now(timezone.utc).isoformat(timespec="seconds"), "first": f"{me[0]:%Y-%m-%d}",
+            "last": f"{me[-1]:%Y-%m-%d}", "month_ends": len(me), "stocks": len(codes), "reports_to": f"{rep.Q[-1]:%Y-%m-%d}",
+            "coverage_of_safe_members": cover, "families": FAMILIES}
+    tmp = o / "meta.json.tmp"
+    tmp.write_text(json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(o / "meta.json")
+    weak = [k for k, c in cover.items() if c < .8]
+    return (f"{VERSION}: {len(me)} month ends {me[0]:%Y-%m} to {me[-1]:%Y-%m-%d}, {int(out.member.sum())} member-months, "
+            f"{int(out.safe.sum())} safe; reports to {rep.Q[-1]:%Y-%m-%d}" + (f"; below 80% of safe members: {', '.join(weak)}" if weak else ""))

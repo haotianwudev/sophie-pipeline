@@ -89,6 +89,17 @@ log = "data/china_data/weekly.log"
 takes = "2 min incremental; hours for full historical backfill (20 req/min)"
 timeout = 28800
 
+[jobs.china-factors]
+about = "China factors from the Tushare files: the factor zoo's set version 1 (26 factors, 7 families, equal-weight mix, trouble screen) for CSI 300+500 members at every month end, reports as first published; asks no site"
+run = ["china-data/run.py", "china-factors"]
+dry_run = ["china-data/run.py", "china-factors", "--dry-run"]
+writes = "local"
+overwrites = "cn_factors/zoo_v1_ts/values.parquet and meta.json (old copy kept in cn_superseded)"
+status = "data/china_data/china-factors.json"
+log = "data/china_data/weekly.log"
+takes = "about 5 to 10 min (reads every day file)"
+timeout = 3600
+
 [jobs.china-market]
 about = "China: yuan rates, Shenwan sectors, controlling owners, margin, northbound flows, new accounts, market P/E"
 run = ["china-data/run.py", "china-market"]

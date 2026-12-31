@@ -44,6 +44,7 @@ STATE = ROOT / "data" / "china_data"
 UA = {"User-Agent": "Mozilla/5.0"}
 EASTMONEY = "https://datacenter-web.eastmoney.com/api/data/v1/get?"
 XUNXIAOTONG_URL = "https://xunxiaotong.cn/data"
+INDEXES = ("000300.SH", "000905.SH")  # CSI 300 and CSI 500: the members the China factors are built for
 XUNXIAOTONG_PAUSE = 3.3  # <=18 req/min (standard card cap: 20 req/min)
 XUNXIAOTONG_NET_WAITS = (5, 15, 30, 60, 120)  # a failed connection is tried again after these waits, then the step stops (never endlessly)
 XUNXIAOTONG_TIMEOUT = (15, 300)  # seconds to connect (a TLS handshake there hangs now and then), and to wait for an answer: the relay queues requests
@@ -878,9 +879,37 @@ def tushare_cb_market() -> str:
     return f"{len(basic)} convertible bonds; {daily}"
 
 
+def tushare_reference(today: pd.Timestamp | None = None) -> str:
+    """The small whole-market tables the factor job (china-factors) reads, replaced each run, about 60 calls: the SSE
+    calendar to the end of the year (so a month end is known on its day), CSI 300 and 500 closes, their members month by
+    month (`index_weight`), Shenwan 2021 sector membership with its dates, and every company name with its dates (ST)."""
+    today = (today or pd.Timestamp.today()).normalize()
+    end, out = f"{today:%Y%m%d}", DATA / "cn_tushare"
+    cal = ts("trade_cal", exchange="SSE", start_date="20040101", end_date=f"{today.year}1231", fields="cal_date,is_open")
+    idx = pd.concat([ts_all("index_daily", ts_code=c, start_date="20040101", end_date=end) for c in INDEXES], ignore_index=True)
+    w = pd.concat([ts_all("index_weight", index_code=c, start_date=f"{y}0101", end_date=f"{y}1231")
+                   for c in INDEXES for y in range(2005, today.year + 1)], ignore_index=True)
+    sw = pd.concat([ts_all("index_member_all", is_new=x) for x in ("Y", "N")], ignore_index=True)
+    names = ts_all("namechange", fields="ts_code,name,start_date,end_date,ann_date,change_reason")
+    for df, f, least in ((cal, "trade_cal", 5000), (idx, "index_daily", 8000), (w, "index_weight", 100000), (sw, "sw_members", 5000), (names, "namechange", 10000)):
+        if len(df) < least:
+            raise Stop(f"{f}: only {len(df)} rows, expected at least {least}; nothing replaced")
+    for df, f in ((cal, "trade_cal"), (idx, "index_daily"), (w, "index_weight"), (sw, "sw_members"), (names, "namechange")):
+        replace(df, out / f"{f}.parquet")
+    return (f"calendar {len(cal)} days, index closes {len(idx)}, index members {len(w)} rows to {w.trade_date.max()}, "
+            f"Shenwan members {len(sw)}, name changes {len(names)}")
+
+
 def tushare_top_list() -> str:
     """Dragon-tiger list (top_list) by trade_date."""
     return _tushare_by_date("top_list", "top_list", min_rows=1)
+
+
+def factors_zoo_v1() -> str:
+    """The factor zoo's set version 1 from the Tushare files (src/tools/china_factors.py); asks no site."""
+    from . import china_factors
+
+    return china_factors.build()
 
 
 # ---- the registry --------------------------------------------------------------------------------------------------
@@ -897,6 +926,7 @@ class Step:
 JOBS: dict[str, list[Step]] = {
     "china-tushare": [
         Step("stock-basic", tushare_stock_basic, "cn_tushare/stock_basic.parquet", True),
+        Step("reference", tushare_reference, "cn_tushare/index_weight.parquet", True),
         Step("daily-basic", tushare_daily_basic, "cn_tushare/daily_basic", False),
         Step("stk-limit", tushare_stk_limit, "cn_tushare/stk_limit", False),
         Step("daily-prices", tushare_daily_prices, "cn_tushare/daily", False),
@@ -910,6 +940,9 @@ JOBS: dict[str, list[Step]] = {
         Step("share-float", tushare_share_float, "cn_tushare/share_float", False),
         Step("cb-market", tushare_cb_market, "cn_tushare/cb_basic.parquet", True),
         Step("top-list", tushare_top_list, "cn_tushare/top_list", False),
+    ],
+    "china-factors": [
+        Step("zoo-v1", factors_zoo_v1, "cn_factors/zoo_v1_ts/values.parquet", True),
     ],
     "china-market": [
         Step("fx", fx, "cn_flows/fx.parquet", True),
