@@ -758,6 +758,84 @@ def tushare_daily_prices() -> str:
     return f"{r1}; {r2}"
 
 
+def tushare_moneyflow() -> str:
+    return _tushare_by_date("moneyflow", "moneyflow")
+
+
+def tushare_margin_detail() -> str:
+    return _tushare_by_date("margin_detail", "margin_detail")
+
+
+def tushare_sw_index() -> str:
+    r1 = _tushare_by_date("sw_daily", "sw_daily", min_rows=10)
+    r2 = _tushare_by_date("index_dailybasic", "index_dailybasic", min_rows=5)
+    return f"{r1}; {r2}"
+
+
+def tushare_vip_statements(now: pd.Timestamp | None = None) -> str:
+    """Quarterly full-market VIP financial tables (listed + delisted, with ann_date / f_ann_date) via XunXiaoTong."""
+    now = (now or pd.Timestamp.today()).normalize()
+    start = os.environ.get("CN_TUSHARE_VIP_START", "2010-12-31")
+    apis = ("income_vip", "balancesheet_vip", "cashflow_vip", "fina_indicator_vip", "forecast_vip")
+    saved = 0
+    for q in pd.date_range(start, now, freq="QE"):
+        if now < deadline(q):
+            continue
+        period = f"{q:%Y%m%d}"
+        for api in apis:
+            f = DATA / "cn_tushare" / api / f"{period}.parquet"
+            if f.exists():
+                continue
+            df = ts(api, period=period)
+            if df.empty:
+                continue
+            save_new(df, f)
+            saved += 1
+    return f"{saved} new quarterly VIP files in cn_tushare"
+
+
+def _tushare_by_param_date(api_name: str, folder: str, date_param: str, min_rows: int = 1) -> str:
+    """Resumable daily pull for endpoints keyed by a non-trade_date parameter (e.g. report_date, ann_date)."""
+    out_dir = DATA / "cn_tushare" / folder
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dates = _ts_trade_dates()
+    todo = [d for d in dates if not (out_dir / f"{d}.parquet").exists()]
+    limit = int(os.environ.get("CN_TUSHARE_DAYS") or 0)
+    if limit > 0:
+        todo = todo[-limit:]
+    saved = 0
+    for d in todo:
+        df = ts(api_name, **{date_param: d})
+        if len(df) < min_rows:
+            continue
+        save_new(df, out_dir / f"{d}.parquet")
+        saved += 1
+    return f"{saved} new days of {len(todo)} missing in cn_tushare/{folder}"
+
+
+def tushare_report_rc() -> str:
+    """Broker earnings forecasts & revisions (report_rc) by report_date."""
+    return _tushare_by_param_date("report_rc", "report_rc", "report_date", min_rows=1)
+
+
+def tushare_share_float() -> str:
+    """Lock-up expiry announcements (share_float) by ann_date."""
+    return _tushare_by_param_date("share_float", "share_float", "ann_date", min_rows=1)
+
+
+def tushare_cb_market() -> str:
+    """Convertible bonds master (incl. delisted/redeemed) + daily market prices (cb_basic, cb_daily)."""
+    basic = ts("cb_basic")
+    replace(basic, DATA / "cn_tushare" / "cb_basic.parquet")
+    daily = _tushare_by_date("cb_daily", "cb_daily", min_rows=10)
+    return f"{len(basic)} convertible bonds; {daily}"
+
+
+def tushare_top_list() -> str:
+    """Dragon-tiger list (top_list) by trade_date."""
+    return _tushare_by_date("top_list", "top_list", min_rows=1)
+
+
 # ---- the registry --------------------------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -775,6 +853,16 @@ JOBS: dict[str, list[Step]] = {
         Step("daily-basic", tushare_daily_basic, "cn_tushare/daily_basic", False),
         Step("stk-limit", tushare_stk_limit, "cn_tushare/stk_limit", False),
         Step("daily-prices", tushare_daily_prices, "cn_tushare/daily", False),
+        Step("moneyflow", tushare_moneyflow, "cn_tushare/moneyflow", False),
+        Step("margin-detail", tushare_margin_detail, "cn_tushare/margin_detail", False),
+        Step("sw-index", tushare_sw_index, "cn_tushare/sw_daily", False),
+    ],
+    "china-tushare-factors": [
+        Step("vip-statements", tushare_vip_statements, "cn_tushare/fina_indicator_vip", False),
+        Step("report-rc", tushare_report_rc, "cn_tushare/report_rc", False),
+        Step("share-float", tushare_share_float, "cn_tushare/share_float", False),
+        Step("cb-market", tushare_cb_market, "cn_tushare/cb_basic.parquet", True),
+        Step("top-list", tushare_top_list, "cn_tushare/top_list", False),
     ],
     "china-market": [
         Step("fx", fx, "cn_flows/fx.parquet", True),

@@ -326,7 +326,8 @@ def test_china_tushare_steps_and_fresh_values_default(monkeypatch):
             return pd.DataFrame({"cal_date": ["20261229", "20261230"], "is_open": [1, 1]})
         if api_name == "daily_basic" and params.get("trade_date") == "20261231":
             return pd.DataFrame({"ts_code": [f"{i:06d}.SH" for i in range(5001)], "pb": [1.5] * 5001, "close": [10.0] * 5001})
-        return pd.DataFrame({"ts_code": [f"{i:06d}.SH" for i in range(120)], "trade_date": [params["trade_date"]] * 120})
+        dt = params.get("trade_date") or params.get("report_date") or params.get("ann_date") or params.get("period") or "20261229"
+        return pd.DataFrame({"ts_code": [f"{i:06d}.SH" for i in range(120)], "trade_date": [dt] * 120})
 
     monkeypatch.setattr(cd, "ts", fake_ts)
     assert "2 stocks (1 delisted)" in cd.tushare_stock_basic()
@@ -337,4 +338,14 @@ def test_china_tushare_steps_and_fresh_values_default(monkeypatch):
 
     msg = cd.fresh_values("2026-12-31", today=pd.Timestamp("2026-12-31"))
     assert "XunXiaoTong" in msg and (cd.DATA / "cn_paper" / "values" / "20261231.parquet").exists()
+
+    assert "2 new days" in cd.tushare_moneyflow()
+    assert "2 new days" in cd.tushare_report_rc()
+    assert "convertible bonds" in cd.tushare_cb_market()
+    assert (cd.DATA / "cn_tushare" / "cb_basic.parquet").exists()
+
+    monkeypatch.setenv("CN_TUSHARE_VIP_START", "2025-12-31")
+    assert "10 new quarterly VIP files" in cd.tushare_vip_statements(now=pd.Timestamp("2026-05-01"))
+    assert "0 new quarterly VIP files" in cd.tushare_vip_statements(now=pd.Timestamp("2026-05-01"))
+
 

@@ -8,7 +8,8 @@ jobs: the `china-*` entries of `jobs.toml`; tests: `test/test_china_data.py`. Fi
 
 | Job | Holds | Folder | Source | A run |
 |---|---|---|---|---|
-| `china-tushare` *(default)* | listed + delisted stock master, daily valuations/turnover/float (`daily_basic`), limit-up/down prices (`stk_limit`), unadjusted daily OHLCV + `adj_factor` | `cn_tushare` | XunXiaoTong (Tushare relay, key in `SOPHIE_HOME/.env`) | replaces master, adds missing days |
+| `china-tushare` *(default)* | listed + delisted stock master, daily valuations/turnover (`daily_basic`), limit-up/down (`stk_limit`), OHLCV + `adj_factor`, order-size `moneyflow`, `margin_detail`, `sw_daily` + `index_dailybasic` | `cn_tushare` | XunXiaoTong (15k-pt Tushare relay, key in `SOPHIE_HOME/.env`) | replaces master, adds missing days |
+| `china-tushare-factors` | quarterly VIP statements (`income/balance/cashflow/fina_indicator/forecast_vip`), broker forecasts (`report_rc`), lock-up expiries (`share_float`), convertible bonds (`cb_basic/cb_daily`), `top_list` | `cn_tushare` | XunXiaoTong (15k-pt Tushare relay) | replaces `cb_basic`, adds missing quarters/days |
 | `china-market` | yuan rates, Shenwan sectors, controlling owners, margin, northbound flows, new accounts, market P/E | `cn_flows/fx.parquet`, `cn_sectors`, `cn_investors` | akshare | replaces |
 | `china-hk` | companies listed in both markets, their Hong Kong prices and dividends | `cn_flows` | akshare | adds |
 | `china-flows` | shareholder counts, profit warnings, early results, weekly fund shares, state shareholders | `cn_flows` | akshare, Eastmoney | adds |

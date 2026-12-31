@@ -68,14 +68,25 @@ takes = "1 min"
 # write under SOPHIE_QUANT_DATA, one at a time (a shared lock). A replaced research file is kept in cn_superseded/.
 
 [jobs.china-tushare]
-about = "China (default source, XunXiaoTong Tushare relay): listed+delisted stock master, daily valuations/turnover, limit-up/down prices, and unadjusted daily OHLCV + adj_factor"
+about = "China (default source, XunXiaoTong 15k-pt Tushare relay): stock master (incl. delisted), daily valuations/turnover, limit-up/down, OHLCV+adj_factor, order-size moneyflow, margin detail, Shenwan & index dailybasic"
 run = ["china-data/run.py", "china-tushare"]
 dry_run = ["china-data/run.py", "china-tushare", "--dry-run"]
 writes = "local"
-overwrites = "cn_tushare/stock_basic.parquet (old copy kept in cn_superseded); adds only missing trading days under cn_tushare/daily_basic, stk_limit, daily, adj_factor"
+overwrites = "cn_tushare/stock_basic.parquet (old copy kept in cn_superseded); adds only missing trading days under cn_tushare/"
 status = "data/china_data/china-tushare.json"
 log = "data/china_data/weekly.log"
-takes = "1 min incremental; ~2 hr per full 10-yr backfill (20 req/min)"
+takes = "1 min incremental; ~2 hr per full 10-yr step backfill (20 req/min)"
+timeout = 28800
+
+[jobs.china-tushare-factors]
+about = "China 15k-pt specialty & quarterly Tushare datasets: VIP financials (income/balance/cashflow/fina_indicator/forecast), broker earnings forecasts (report_rc), lock-up expiries (share_float), convertible bonds (cb_basic/cb_daily), dragon-tiger (top_list)"
+run = ["china-data/run.py", "china-tushare-factors"]
+dry_run = ["china-data/run.py", "china-tushare-factors", "--dry-run"]
+writes = "local"
+overwrites = "cn_tushare/cb_basic.parquet (old copy kept in cn_superseded); adds only missing quarters/days under cn_tushare/"
+status = "data/china_data/china-tushare-factors.json"
+log = "data/china_data/weekly.log"
+takes = "2 min incremental; hours for full historical backfill (20 req/min)"
 timeout = 28800
 
 [jobs.china-market]
