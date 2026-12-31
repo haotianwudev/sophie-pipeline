@@ -43,6 +43,8 @@ delete it once no China job runs. Settings: `CN_TUSHARE_START=YYYYMMDD` (first d
 `CN_TUSHARE_DAYS=N` (only the newest N missing days), `CN_TUSHARE_LIMIT_DAYS=trade` (`stk_limit` only for the first
 two trading days after each month end, the days a monthly book trades, about a tenth of the calls; a later run
 without it fills in the rest), `CN_TUSHARE_VIP_START` (quarterly statements).
+An answer with a round number of rows (1,000 or more) is followed by the next page (`ts_all`): Tushare stops at its cap
+for one call without saying so (`balancesheet_vip` gave 7,000 of a quarter's 8,651 rows, 2026-12-31).
 
 **What else the relay offers:** `china-data/tushare_probe.py` makes one call to each of 150 Tushare Pro endpoints;
 the answer of 2026-12-31 (127 answer, with their columns) is `docs/tushare_probe_2026-12-31.json`, and the summary is in

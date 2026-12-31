@@ -385,3 +385,24 @@ def test_china_tushare_steps_and_fresh_values_default(monkeypatch):
     assert "0 new quarterly VIP files" in cd.tushare_vip_statements(now=pd.Timestamp("2026-05-01"))
 
 
+
+
+def test_ts_all_follows_a_page_cut_at_a_round_count(monkeypatch):
+    asked = []
+
+    def fake_ts(api_name, fields="", pause=cd.XUNXIAOTONG_PAUSE, timeout=60, **params):
+        asked.append(params.get("offset", 0))
+        left = 8650 - params.get("offset", 0)
+        return pd.DataFrame({"ts_code": [f"{i:06d}.SH" for i in range(min(7000, left))]})
+
+    monkeypatch.setattr(cd, "ts", fake_ts)
+    df = cd.ts_all("balancesheet_vip", period="20260930")
+    assert len(df) == 8650 and asked == [0, 7000]
+
+    asked.clear()  # a short answer costs no second call
+    monkeypatch.setattr(cd, "ts", lambda *a, **k: asked.append(k.get("offset", 0)) or pd.DataFrame({"x": range(5580)}))
+    assert len(cd.ts_all("daily", trade_date="20261231")) == 5580 and asked == [0]
+
+    asked.clear()  # a round count that is the whole answer: one more call, which comes back empty
+    monkeypatch.setattr(cd, "ts", lambda *a, **k: asked.append(k.get("offset", 0)) or pd.DataFrame({"x": range(0 if k.get("offset") else 3000)}))
+    assert len(cd.ts_all("moneyflow", trade_date="20170619")) == 3000 and asked == [0, 3000]

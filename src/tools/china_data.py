@@ -725,6 +725,19 @@ def fresh_values(day: str, today: pd.Timestamp | None = None) -> str:
 
 # ---- XunXiaoTong (default China A-share Tushare relay) ------------------------------------------------------------
 
+def ts_all(api_name: str, fields: str = "", **params) -> pd.DataFrame:
+    """`ts` for an answer that may be cut at the endpoint's cap for one call: Tushare stops at a round number of rows
+    without saying so (`balancesheet_vip` at 7,000 on a quarter of about 8,650, seen 2026-12-31). A page with a round
+    count of at least 1,000 rows is followed by the next one (`offset`) until a page comes back short; any other answer
+    costs no extra call."""
+    pages = [ts(api_name, fields=fields, **params)]
+    while len(pages[-1]) >= 1000 and len(pages[-1]) % 1000 == 0:
+        pages.append(ts(api_name, fields=fields, offset=sum(map(len, pages)), **params))
+    if len(pages) == 1:
+        return pages[0]
+    return pd.concat([x for x in pages if len(x)], ignore_index=True)
+
+
 def _ts_trade_dates(start: str | None = None, end: str | None = None) -> list[str]:
     """Open SSE trading dates (YYYYMMDD) from XunXiaoTong `trade_cal`."""
     s = start or os.environ.get("CN_TUSHARE_START", "20150101")
@@ -766,7 +779,7 @@ def _tushare_by_date(api_name: str, folder: str, fields: str = "", min_rows: int
         todo = todo[-limit:]  # newest missing days first when bounded
     saved, empty = 0, []
     for d in todo:
-        df = ts(api_name, fields=fields, trade_date=d)
+        df = ts_all(api_name, fields=fields, trade_date=d)
         if len(df) < min_rows:
             empty.append(d)
             continue
@@ -820,7 +833,7 @@ def tushare_vip_statements(now: pd.Timestamp | None = None) -> str:
             f = DATA / "cn_tushare" / api / f"{period}.parquet"
             if f.exists():
                 continue
-            df = ts(api, period=period)
+            df = ts_all(api, period=period)
             if df.empty:
                 continue
             save_new(df, f)
@@ -839,7 +852,7 @@ def _tushare_by_param_date(api_name: str, folder: str, date_param: str, min_rows
         todo = todo[-limit:]
     saved = 0
     for d in todo:
-        df = ts(api_name, **{date_param: d})
+        df = ts_all(api_name, **{date_param: d})
         if len(df) < min_rows:
             continue
         save_new(df, out_dir / f"{d}.parquet")
