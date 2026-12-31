@@ -34,6 +34,16 @@ uv run --project F:\workspace\sophie-pipeline python F:\workspace\sophie-pipelin
 Each run writes `data/china_data/<job>.json`
 (`ok`, `summary`, `synced_at`).
 
+**XunXiaoTong runs** go at most 18 calls a minute, so a 10-year backfill is about 3 to 4 hours a daily folder. Every
+day is its own file, so a stopped run picks up where it stopped. All calls share one kept-alive connection (a new TLS
+handshake per call timed out about one call in three, 2026-12-31); connecting may take 15 seconds and an answer 300,
+since the relay queues requests (its own advice). A failed connection is tried again after 5, 15, 30, 60 and 120
+seconds, then the step stops: never endless retries. A run killed by hand leaves `data/china_data/running.lock`;
+delete it once no China job runs. Settings: `CN_TUSHARE_START=YYYYMMDD` (first day, default 20150101),
+`CN_TUSHARE_DAYS=N` (only the newest N missing days), `CN_TUSHARE_LIMIT_DAYS=trade` (`stk_limit` only for the first
+two trading days after each month end, the days a monthly book trades, about a tenth of the calls; a later run
+without it fills in the rest), `CN_TUSHARE_VIP_START` (quarterly statements).
+
 ## Scheduled (Windows Task Scheduler, the user's machine)
 
 | Task | When | Runs |

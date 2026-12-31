@@ -27,7 +27,7 @@ def world(tmp_path, monkeypatch):
         raise AssertionError("a test reached for the network")
 
     monkeypatch.setattr(cd, "_open", no_network)
-    monkeypatch.setattr(cd, "_post_json", no_network)
+    monkeypatch.setattr(cd, "_relay_post", no_network)
     monkeypatch.setattr(cd, "ak", no_network)
     monkeypatch.setattr(cd, "_load_xunxiaotong", lambda: ("https://xunxiaotong.cn/data", ""))
     monkeypatch.setattr(cd, "_LAST_TS_CALL", 0.0)
@@ -301,15 +301,46 @@ def test_ts_handles_429_retry_after_and_auth_errors(monkeypatch):
         seen.append((url, body["api_name"], headers["Authorization"]))
         return replies.pop(0)
 
-    monkeypatch.setattr(cd, "_post_json", fake_post)
+    monkeypatch.setattr(cd, "_relay_post", fake_post)
     df = cd.ts("daily", ts_code="000001.SZ")
     assert len(df) == 1 and df.iloc[0]["ts_code"] == "000001.SZ" and len(seen) == 2
     assert seen[0][2] == "Bearer tsr-test"
 
-    monkeypatch.setattr(cd, "_post_json", lambda *a, **k: (401, {}, b"bad key"))
+    monkeypatch.setattr(cd, "_relay_post", lambda *a, **k: (401, {}, b"bad key"))
     with pytest.raises(cd.Stop, match="401"):
         cd.ts("daily")
 
+
+
+def test_ts_retries_a_dropped_connection_then_stops(monkeypatch):
+    monkeypatch.setattr(cd, "_load_xunxiaotong", lambda: ("https://xunxiaotong.cn/data", "tsr-test"))
+    waits = []
+    monkeypatch.setattr(cd.time, "sleep", waits.append)
+    ok = (200, {}, json.dumps({"code": 0, "data": {"fields": ["ts_code"], "items": [["000001.SZ"]]}}).encode())
+    replies = [OSError("reset"), OSError("reset"), ok]
+
+    def fake_post(*a, **k):
+        r = replies.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    monkeypatch.setattr(cd, "_relay_post", fake_post)
+    assert len(cd.ts("daily")) == 1
+    assert [w for w in waits if w >= 5] == [5, 15]
+
+    def always_down(*a, **k):
+        raise OSError("down")
+
+    monkeypatch.setattr(cd, "_relay_post", always_down)
+    with pytest.raises(cd.Stop, match="network error 6 times"):
+        cd.ts("daily")
+
+
+def test_month_trade_days_are_the_first_two_days_of_each_month():
+    days = ["20261229", "20261230", "20261231", "20270104", "20270105", "20270106", "20270201", "20270202"]
+    assert cd.month_trade_days(days) == ["20270104", "20270105", "20270201", "20270202"]
+    assert cd.month_trade_days(days, 1) == ["20270104", "20270201"]
 
 def test_china_tushare_steps_and_fresh_values_default(monkeypatch):
     monkeypatch.setattr(cd, "_load_xunxiaotong", lambda: ("https://xunxiaotong.cn/data", "tsr-test"))
@@ -338,6 +369,11 @@ def test_china_tushare_steps_and_fresh_values_default(monkeypatch):
 
     msg = cd.fresh_values("2026-12-31", today=pd.Timestamp("2026-12-31"))
     assert "XunXiaoTong" in msg and (cd.DATA / "cn_paper" / "values" / "20261231.parquet").exists()
+
+    monkeypatch.setenv("CN_TUSHARE_LIMIT_DAYS", "trade")
+    assert "0 new days of 0 missing" in cd.tushare_stk_limit()  # 2026-12-29 and -30 are not the first days of a month
+    monkeypatch.delenv("CN_TUSHARE_LIMIT_DAYS")
+    assert "2 new days" in cd.tushare_stk_limit()
 
     assert "2 new days" in cd.tushare_moneyflow()
     assert "2 new days" in cd.tushare_report_rc()

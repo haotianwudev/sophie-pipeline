@@ -45,6 +45,8 @@ UA = {"User-Agent": "Mozilla/5.0"}
 EASTMONEY = "https://datacenter-web.eastmoney.com/api/data/v1/get?"
 XUNXIAOTONG_URL = "https://xunxiaotong.cn/data"
 XUNXIAOTONG_PAUSE = 3.3  # <=18 req/min (standard card cap: 20 req/min)
+XUNXIAOTONG_NET_WAITS = (5, 15, 30, 60, 120)  # a failed connection is tried again after these waits, then the step stops (never endlessly)
+XUNXIAOTONG_TIMEOUT = (15, 300)  # seconds to connect (a TLS handshake there hangs now and then), and to wait for an answer: the relay queues requests
 PRICE_RELEASE = "https://api.github.com/repos/chenditc/investment_data/releases/latest"
 NO_DATA = 9201  # Eastmoney's code for "nothing for this question"
 LOCK_HOURS = 12  # a lock older than this is left over from a killed run
@@ -133,6 +135,24 @@ def _load_xunxiaotong() -> tuple[str, str]:
     return (url or XUNXIAOTONG_URL).rstrip("/"), key
 
 
+_RELAY = None  # one kept-alive connection to the relay: a new TLS handshake for every call timed out about one call in three
+
+
+def _relay_post(url: str, body: dict, headers: dict[str, str], timeout=XUNXIAOTONG_TIMEOUT) -> tuple[int, dict[str, str], bytes]:
+    """POST to the relay over one reused session; a broken connection raises OSError like urllib does."""
+    global _RELAY
+    import requests
+
+    if _RELAY is None:
+        _RELAY = requests.Session()
+    try:
+        r = _RELAY.post(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json", **UA, **headers}, timeout=timeout)
+    except requests.RequestException as e:
+        _RELAY = None  # start a fresh connection next time
+        raise OSError(f"{type(e).__name__}") from None
+    return r.status_code, dict(r.headers.items()), r.content
+
+
 def _post_json(url: str, body: dict, headers: dict[str, str], timeout: int = 60) -> tuple[int, dict[str, str], bytes]:
     req = urllib.request.Request(
         url,
@@ -150,36 +170,40 @@ def _post_json(url: str, body: dict, headers: dict[str, str], timeout: int = 60)
 _LAST_TS_CALL = 0.0
 
 
-def ts(api_name: str, fields: str = "", pause: float = XUNXIAOTONG_PAUSE, timeout: int = 60, **params) -> pd.DataFrame:
+def ts(api_name: str, fields: str = "", pause: float = XUNXIAOTONG_PAUSE, timeout=XUNXIAOTONG_TIMEOUT, **params) -> pd.DataFrame:
     """Query the XunXiaoTong Tushare-compatible relay (default China A-share data source).
 
-    Respects the 20 req/min standard-card rate limit, honors 429 Retry-After (max 3 retries), and stops cleanly on
-    401/502/503 or Tushare API errors without exposing the key.
+    Respects the 20 req/min standard-card rate limit, honors 429 Retry-After (max 3 retries), retries a dropped
+    connection with the waits of XUNXIAOTONG_NET_WAITS, and stops cleanly on 401/502/503 or Tushare API errors
+    without exposing the key.
     """
     global _LAST_TS_CALL
     base_url, key = _load_xunxiaotong()
     if not key:
         raise Stop("XUNXIAOTONG_KEY is missing (set it in SOPHIE_HOME/.env)")
-    for attempt in range(4):
+    attempt, net = 0, 0
+    while True:
         elapsed = time.monotonic() - _LAST_TS_CALL
         if _LAST_TS_CALL > 0 and elapsed < pause:
             time.sleep(pause - elapsed)
         _LAST_TS_CALL = time.monotonic()
         try:
-            code, hdrs, raw = _post_json(
+            code, hdrs, raw = _relay_post(
                 f"{base_url}/api",
                 {"api_name": api_name, "params": params, "fields": fields},
                 {"Authorization": f"Bearer {key}"},
                 timeout=timeout,
             )
         except OSError as e:
-            if attempt >= 2:
-                raise Stop(f"XunXiaoTong {api_name} network error: {type(e).__name__}") from None
-            time.sleep(10 * (attempt + 1))
+            if net >= len(XUNXIAOTONG_NET_WAITS):
+                raise Stop(f"XunXiaoTong {api_name} network error {net + 1} times in a row: {type(e).__name__}") from None
+            time.sleep(XUNXIAOTONG_NET_WAITS[net])
+            net += 1
             continue
         if code == 429:
             if attempt >= 3:
                 raise Stop(f"XunXiaoTong {api_name} rate-limited (429) after 3 retries")
+            attempt += 1
             retry_after = next((v for k, v in hdrs.items() if k.lower() == "retry-after"), "")
             try:
                 wait_s = max(float(retry_after), pause)
@@ -198,7 +222,6 @@ def ts(api_name: str, fields: str = "", pause: float = XUNXIAOTONG_PAUSE, timeou
             raise Stop(f"XunXiaoTong {api_name} error {payload.get('code')}: {payload.get('msg')}")
         data = payload.get("data") or {}
         return pd.DataFrame(data.get("items") or [], columns=data.get("fields") or [])
-    raise Stop(f"XunXiaoTong {api_name} did not finish")
 
 
 def eastmoney_page(report: str, columns: str, where: str, sort: str, page: int = 1, pause: float = 2) -> dict | None:
@@ -724,11 +747,19 @@ def tushare_stock_basic() -> str:
     return f"{len(df)} stocks ({n_delisted} delisted)"
 
 
-def _tushare_by_date(api_name: str, folder: str, fields: str = "", min_rows: int = 100) -> str:
-    """Download one Parquet per open trading day under DATA/cn_tushare/<folder>/<YYYYMMDD>.parquet (resumable)."""
+def month_trade_days(dates: list[str], n: int = 2) -> list[str]:
+    """The first `n` trading days after each month end: the days a monthly book trades (and a day's delay)."""
+    return [d for i, d in enumerate(dates) if any(0 <= i - k - 1 < i and dates[i - k - 1][:6] != dates[i - k][:6] for k in range(n))]
+
+
+def _tushare_by_date(api_name: str, folder: str, fields: str = "", min_rows: int = 100, only: Callable[[list[str]], list[str]] | None = None) -> str:
+    """Download one Parquet per open trading day under DATA/cn_tushare/<folder>/<YYYYMMDD>.parquet (resumable).
+    `only` picks the days wanted from the calendar (all by default)."""
     out_dir = DATA / "cn_tushare" / folder
     out_dir.mkdir(parents=True, exist_ok=True)
     dates = _ts_trade_dates()
+    if only:
+        dates = only(dates)
     todo = [d for d in dates if not (out_dir / f"{d}.parquet").exists()]
     limit = int(os.environ.get("CN_TUSHARE_DAYS") or 0)
     if limit > 0:
@@ -749,7 +780,10 @@ def tushare_daily_basic() -> str:
 
 
 def tushare_stk_limit() -> str:
-    return _tushare_by_date("stk_limit", "stk_limit")
+    """Every day by default; CN_TUSHARE_LIMIT_DAYS=trade fetches only the first two trading days after each month end,
+    the days a monthly book trades (about a tenth of the calls); a later run without it fills in the rest."""
+    trade = os.environ.get("CN_TUSHARE_LIMIT_DAYS", "").strip().lower() == "trade"
+    return _tushare_by_date("stk_limit", "stk_limit", only=month_trade_days if trade else None)
 
 
 def tushare_daily_prices() -> str:
