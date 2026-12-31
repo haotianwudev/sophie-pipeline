@@ -35,12 +35,12 @@ def make_tools(root, runner=subprocess.run, popen=subprocess.Popen, ask_runner=s
     def pipeline_status(job: str = "") -> str:
         """The data pipeline's jobs (sophie-pipeline): for each one what it writes, its status file (how current its
         data is), its scheduled task (last run, result, next run), SOPHIE's last run of it and whether it is running.
-        job: one job's name, or empty for all. Read-only."""
+        job: one job's name (then also what a real run replaces), or empty for all. Read-only."""
         try:
             states = [one(job)] if job else [jobs.state(root, j, runner) for j in jobs.load(root).values()]
         except jobs.JobError as exc:
             return f"Error: {exc}"
-        lines = [jobs.format_state(s) for s in states]
+        lines = [f"{jobs.format_state(s)}\n  {s['about']}" + (f"\n  a real run replaces: {s['overwrites']}" if job else "") for s in states]
         todo = [n for n in (next_for(s) for s in states) if n]
         return "\n".join(lines) + "\nNext: " + (" ".join(todo) if todo else
                                                  "all jobs look fine; nothing to do unless the user asks.")
@@ -70,7 +70,7 @@ def make_tools(root, runner=subprocess.run, popen=subprocess.Popen, ask_runner=s
     @tool
     def pipeline_run(job: str, overwrites: str) -> str:
         """Start a REAL run of a pipeline job in the background (asks the user first). `overwrites` must repeat,
-        word for word, what the job replaces as pipeline_status shows it, so the user sees it in the approval.
+        word for word, what the job replaces as pipeline_status(job) shows it, so the user sees it in the approval.
         A `postgres` job changes what the Sophie website and app read: start one only when the user asked for
         that run. Refused for Cloud Run jobs and while the job is running."""
         try:

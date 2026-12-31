@@ -10,7 +10,7 @@ The design and the user's decisions are in `../docs/plans/sophie-plugin.md`.
 
 | | Access | What |
 |---|---|---|
-| `pipeline_status(job="")` | read | each job: what it writes, its status file, its scheduled task (last run, result, next run), SOPHIE's last run, whether it is running |
+| `pipeline_status(job="")` | read | each job: what it is for, what it writes, its status file, its scheduled task (last run, result, next run), SOPHIE's last run, whether it is running |
 | `pipeline_logs(job, lines=80)` | read | the tail of a job's newest log |
 | `pipeline_dry_run(job)` | at once | the job's dry run; it writes nothing (jobs that have one) |
 | `pipeline_run(job, overwrites)` | **asks first** | a real run in the background, under a per-job lock; `overwrites` must repeat what the job replaces, so the approval shows it; refused for Cloud Run jobs and while the job runs |

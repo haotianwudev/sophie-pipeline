@@ -7,7 +7,9 @@ from sophie_pipeline_plugin import jobs
 from sophie_pipeline_plugin.tools import ASK_BEFORE, make_tools, next_for
 
 PROMPT = """## The data pipeline (the pipeline_* tools)
-sophie-pipeline feeds the Sophie website and app (Postgres) and SOPHIE's own datasets (the SPX chain archive).
+sophie-pipeline feeds the Sophie website and app (Postgres), SOPHIE's own datasets (the SPX chain archive) and the
+free China A-share and Hong Kong files for research (the china-* jobs, under SOPHIE_QUANT_DATA).
+- When research needs data that is missing or old, look here for a job before writing a new download script.
 - Before work that needs recent data, and when data looks stale, `pipeline_status`; read `pipeline_logs` for a failed job.
 - To check a job without writing anything: `pipeline_dry_run`. A real run is `pipeline_run` (the user approves it).
   Start a `postgres` job only when the user asked for that run, even in auto mode.

@@ -1,6 +1,6 @@
 [project]
 name = "sophie-pipeline-plugin"
-version = "0.1.0"
+version = "0.1.1"
 description = "SOPHIE's plugin for the Sophie data pipeline: jobs, status, logs, dry runs, approved runs, core agents."
 readme = "README.md"
 license = "MIT"

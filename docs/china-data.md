@@ -1,0 +1,50 @@
+# China data
+
+Free A-share and Hong Kong data for research. Code: `src/tools/china_data.py`; command line: `china-data/run.py`;
+jobs: the `china-*` entries of `jobs.toml`; tests: `test/test_china_data.py`. Files go to `SOPHIE_QUANT_DATA`
+(default `D:/sophie-data`).
+
+## The jobs, in the order to run them on an empty disk
+
+| Job | Holds | Folder | Source | A run |
+|---|---|---|---|---|
+| `china-market` | yuan rates, Shenwan sectors, controlling owners, margin, northbound flows, new accounts, market P/E | `cn_flows/fx.parquet`, `cn_sectors`, `cn_investors` | akshare | replaces |
+| `china-hk` | companies listed in both markets, their Hong Kong prices and dividends | `cn_flows` | akshare | adds |
+| `china-flows` | shareholder counts, profit warnings, early results, weekly fund shares, state shareholders | `cn_flows` | akshare, Eastmoney | adds |
+| `china-reports` | income, balance and cash tables, publish dates, audit opinions, dividends, dead companies filled in | `cn_statements`, `cn_flows/a_dividend.parquet` | Eastmoney | adds, then replaces the last three |
+| `china-fresh` | the newest prices, Hong Kong prices, rates and sectors | `cn_paper` | GitHub release, akshare | replaces |
+
+```bash
+uv run python china-data/run.py --list
+uv run python china-data/run.py china-flows --dry-run    # asks no site, writes nothing
+uv run python china-data/run.py china-flows
+uv run python china-data/run.py china-reports --step audit
+uv run python china-data/run.py china-fresh --values 2026-12-31
+```
+
+**From SOPHIE**, in any window: ask "update the China flows data", or open `/pipeline`. She sees what each job is for,
+can dry-run it, and asks before a real run. **From Claude Code or another folder:**
+
+```bash
+uv run --project F:\workspace\sophie-pipeline python F:\workspace\sophie-pipeline\china-data\run.py china-flows
+```
+
+Each run writes `data/china_data/<job>.json`
+(`ok`, `summary`, `synced_at`).
+
+## Rules
+
+- **A saved file is not asked for again.** To fetch one again, move it away first.
+- **A replaced research file is kept** in `cn_superseded/<time>/`, so an earlier result can be repeated.
+- **Research and fresh data stay apart.** `china-fresh` writes only `cn_paper`.
+- **Matched pairs are never rebuilt** once `cn_flows/ah_match.parquet` exists: they decide what a study reads.
+- **Two steps end at a fixed period** (`LAST_REPORT_DATES`, `LAST_HOLDER_YEAR`). Move them on purpose only.
+- **One China job at a time.** They share a lock. A refusal by a site stops the job; do not start it again at once.
+- **`china-fresh` replaces the price folder.** Do not run it while another program reads `cn_paper`: the lock covers
+  only these jobs.
+- **Book values are saved within 5 days** of their date (`--values`), because the site later rewrites old dates.
+
+## Not here
+
+- `qlib/cn_qlib`, the research copy of the prices: the jobs read its member lists and calendar.
+- Daily valuations from baostock: it blocked us on 2026-12-27 after many calls, so there is no job that calls it.
