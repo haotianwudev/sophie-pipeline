@@ -44,6 +44,10 @@ delete it once no China job runs. Settings: `CN_TUSHARE_START=YYYYMMDD` (first d
 two trading days after each month end, the days a monthly book trades, about a tenth of the calls; a later run
 without it fills in the rest), `CN_TUSHARE_VIP_START` (quarterly statements).
 
+**What else the relay offers:** `china-data/tushare_probe.py` makes one call to each of 150 Tushare Pro endpoints;
+the answer of 2026-12-31 (127 answer, with their columns) is `docs/tushare_probe_2026-12-31.json`, and the summary is in
+SOPHIE's wiki, `how-it-works/quant-research`, "Everything the relay offers".
+
 ## Scheduled (Windows Task Scheduler, the user's machine)
 
 | Task | When | Runs |

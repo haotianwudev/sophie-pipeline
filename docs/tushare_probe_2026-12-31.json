@@ -1,0 +1,4169 @@
+{
+ "stock_basic": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 5587,
+  "columns": [
+   "ts_code",
+   "symbol",
+   "name",
+   "area",
+   "industry",
+   "cnspell",
+   "market",
+   "list_date",
+   "act_name",
+   "act_ent_type"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 54.5
+ },
+ "trade_cal": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 31,
+  "columns": [
+   "exchange",
+   "cal_date",
+   "is_open",
+   "pretrade_date"
+  ],
+  "params": {
+   "exchange": "SSE",
+   "start_date": "20261201",
+   "end_date": "20261231"
+  },
+  "error": "",
+  "secs": 0.3
+ },
+ "namechange": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 3,
+  "columns": [
+   "ts_code",
+   "name",
+   "start_date",
+   "end_date",
+   "ann_date",
+   "change_reason"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.5
+ },
+ "hs_const": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 581,
+  "columns": [
+   "ts_code",
+   "hs_type",
+   "in_date",
+   "out_date",
+   "is_new"
+  ],
+  "params": {
+   "hs_type": "SH"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "stock_company": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 1,
+  "columns": [
+   "ts_code",
+   "com_name",
+   "com_id",
+   "chairman",
+   "manager",
+   "secretary",
+   "reg_capital",
+   "setup_date",
+   "province",
+   "city",
+   "introduction",
+   "website",
+   "email",
+   "office",
+   "business_scope",
+   "employees",
+   "main_business",
+   "exchange"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "stk_managers": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 147,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "name",
+   "gender",
+   "lev",
+   "title",
+   "edu",
+   "national",
+   "birthday",
+   "begin_date",
+   "end_date"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "stk_rewards": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 454,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "name",
+   "title",
+   "reward",
+   "hold_vol"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "new_share": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 14,
+  "columns": [
+   "ts_code",
+   "sub_code",
+   "name",
+   "ipo_date",
+   "issue_date",
+   "amount",
+   "market_amount",
+   "price",
+   "pe",
+   "limit_amount",
+   "funds",
+   "ballot"
+  ],
+  "params": {
+   "start_date": "20261101",
+   "end_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "bak_basic": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 5590,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "name",
+   "industry",
+   "area",
+   "pe",
+   "float_share",
+   "total_share",
+   "total_assets",
+   "liquid_assets",
+   "fixed_assets",
+   "reserved",
+   "reserved_pershare",
+   "eps",
+   "bvps",
+   "pb",
+   "list_date",
+   "undp",
+   "per_undp",
+   "rev_yoy",
+   "profit_yoy",
+   "gpr",
+   "npr",
+   "holder_num"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 6.9
+ },
+ "stock_st": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 195,
+  "columns": [
+   "ts_code",
+   "name",
+   "trade_date",
+   "type",
+   "type_name"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 0.7
+ },
+ "stk_premarket": {
+  "category": "Basics",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "XunXiaoTong stk_premarket error 40203: 抱歉，您没有接口(stk_premarket)访问权限，权限的具体详情访问：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "bse_mapping": {
+  "category": "Basics",
+  "status": "ok",
+  "rows": 248,
+  "columns": [
+   "name",
+   "o_code",
+   "n_code",
+   "list_date"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 2.2
+ },
+ "daily": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5580,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "open",
+   "high",
+   "low",
+   "close",
+   "pre_close",
+   "change",
+   "pct_chg",
+   "vol",
+   "amount"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 4.5
+ },
+ "weekly": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5657,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "close",
+   "open",
+   "high",
+   "low",
+   "pre_close",
+   "change",
+   "pct_chg",
+   "vol",
+   "amount"
+  ],
+  "params": {
+   "trade_date": "20261225"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "monthly": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5656,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "close",
+   "open",
+   "high",
+   "low",
+   "pre_close",
+   "change",
+   "pct_chg",
+   "vol",
+   "amount"
+  ],
+  "params": {
+   "trade_date": "20261130"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "adj_factor": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5587,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "adj_factor"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 2.3
+ },
+ "daily_basic": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5580,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "close",
+   "turnover_rate",
+   "turnover_rate_f",
+   "volume_ratio",
+   "pe",
+   "pe_ttm",
+   "pb",
+   "ps",
+   "ps_ttm",
+   "dv_ratio",
+   "dv_ttm",
+   "total_share",
+   "float_share",
+   "free_share",
+   "total_mv",
+   "circ_mv"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 5.4
+ },
+ "stk_limit": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5664,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "up_limit",
+   "down_limit"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 1.0
+ },
+ "suspend_d": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 9,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "suspend_timing",
+   "suspend_type"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.0
+ },
+ "bak_daily": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5591,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "name",
+   "pct_change",
+   "close",
+   "change",
+   "open",
+   "high",
+   "low",
+   "pre_close",
+   "vol_ratio",
+   "turn_over",
+   "swing",
+   "vol",
+   "amount",
+   "selling",
+   "buying",
+   "total_share",
+   "float_share",
+   "pe",
+   "industry",
+   "area",
+   "float_mv",
+   "total_mv",
+   "avg_price",
+   "strength",
+   "activity",
+   "avg_turnover",
+   "attack",
+   "interval_3",
+   "interval_6"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 8.1
+ },
+ "stk_weekly_monthly": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5580,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "end_date",
+   "freq",
+   "open",
+   "high",
+   "low",
+   "close",
+   "pre_close",
+   "vol",
+   "amount",
+   "change",
+   "pct_chg"
+  ],
+  "params": {
+   "trade_date": "20261225",
+   "freq": "week"
+  },
+  "error": "",
+  "secs": 2.2
+ },
+ "stk_mins": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5,
+  "columns": [
+   "ts_code",
+   "trade_time",
+   "close",
+   "open",
+   "high",
+   "low",
+   "vol",
+   "amount"
+  ],
+  "params": {
+   "ts_code": "600519.SH",
+   "freq": "60min",
+   "start_date": "2026-12-31 09:00:00",
+   "end_date": "2026-12-31 15:00:00"
+  },
+  "error": "",
+  "secs": 1.7
+ },
+ "stk_auction_o": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5504,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "close",
+   "open",
+   "high",
+   "low",
+   "vol",
+   "amount",
+   "vwap"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 4.4
+ },
+ "stk_auction_c": {
+  "category": "Daily prices",
+  "status": "ok",
+  "rows": 5612,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "close",
+   "open",
+   "high",
+   "low",
+   "vol",
+   "amount",
+   "vwap"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.1
+ },
+ "income": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 2,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "f_ann_date",
+   "end_date",
+   "report_type",
+   "comp_type",
+   "end_type",
+   "basic_eps",
+   "diluted_eps",
+   "total_revenue",
+   "revenue",
+   "int_income",
+   "prem_earned",
+   "comm_income",
+   "n_commis_income",
+   "n_oth_income",
+   "n_oth_b_income",
+   "prem_income",
+   "out_prem",
+   "une_prem_reser",
+   "reins_income",
+   "n_sec_tb_income",
+   "n_sec_uw_income",
+   "n_asset_mg_income",
+   "oth_b_income",
+   "fv_value_chg_gain",
+   "invest_income",
+   "ass_invest_income",
+   "forex_gain",
+   "total_cogs",
+   "oper_cost",
+   "int_exp",
+   "comm_exp",
+   "biz_tax_surchg",
+   "sell_exp",
+   "admin_exp",
+   "fin_exp",
+   "assets_impair_loss",
+   "prem_refund",
+   "compens_payout",
+   "reser_insur_liab",
+   "div_payt",
+   "reins_exp",
+   "oper_exp",
+   "compens_payout_refu",
+   "insur_reser_refu",
+   "reins_cost_refund",
+   "other_bus_cost",
+   "operate_profit",
+   "non_oper_income",
+   "non_oper_exp",
+   "nca_disploss",
+   "total_profit",
+   "income_tax",
+   "n_income",
+   "n_income_attr_p",
+   "minority_gain",
+   "oth_compr_income",
+   "t_compr_income",
+   "compr_inc_attr_p",
+   "compr_inc_attr_m_s",
+   "ebit",
+   "ebitda",
+   "insurance_exp",
+   "undist_profit",
+   "distable_profit",
+   "rd_exp",
+   "fin_exp_int_exp",
+   "fin_exp_int_inc",
+   "transfer_surplus_rese",
+   "transfer_housing_imprest",
+   "transfer_oth",
+   "adj_lossgain",
+   "withdra_legal_surplus",
+   "withdra_legal_pubfund",
+   "withdra_biz_devfund",
+   "withdra_rese_fund",
+   "withdra_oth_ersu",
+   "workers_welfare",
+   "distr_profit_shrhder",
+   "prfshare_payable_dvd",
+   "comshare_payable_dvd",
+   "capit_comstock_div",
+   "continued_net_profit",
+   "update_flag"
+  ],
+  "params": {
+   "ts_code": "600519.SH",
+   "period": "20260930"
+  },
+  "error": "",
+  "secs": 2.4
+ },
+ "income_vip": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 8753,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "f_ann_date",
+   "end_date",
+   "report_type",
+   "comp_type",
+   "end_type",
+   "basic_eps",
+   "diluted_eps",
+   "total_revenue",
+   "revenue",
+   "int_income",
+   "prem_earned",
+   "comm_income",
+   "n_commis_income",
+   "n_oth_income",
+   "n_oth_b_income",
+   "prem_income",
+   "out_prem",
+   "une_prem_reser",
+   "reins_income",
+   "n_sec_tb_income",
+   "n_sec_uw_income",
+   "n_asset_mg_income",
+   "oth_b_income",
+   "fv_value_chg_gain",
+   "invest_income",
+   "ass_invest_income",
+   "forex_gain",
+   "total_cogs",
+   "oper_cost",
+   "int_exp",
+   "comm_exp",
+   "biz_tax_surchg",
+   "sell_exp",
+   "admin_exp",
+   "fin_exp",
+   "assets_impair_loss",
+   "prem_refund",
+   "compens_payout",
+   "reser_insur_liab",
+   "div_payt",
+   "reins_exp",
+   "oper_exp",
+   "compens_payout_refu",
+   "insur_reser_refu",
+   "reins_cost_refund",
+   "other_bus_cost",
+   "operate_profit",
+   "non_oper_income",
+   "non_oper_exp",
+   "nca_disploss",
+   "total_profit",
+   "income_tax",
+   "n_income",
+   "n_income_attr_p",
+   "minority_gain",
+   "oth_compr_income",
+   "t_compr_income",
+   "compr_inc_attr_p",
+   "compr_inc_attr_m_s",
+   "ebit",
+   "ebitda",
+   "insurance_exp",
+   "undist_profit",
+   "distable_profit",
+   "rd_exp",
+   "fin_exp_int_exp",
+   "fin_exp_int_inc",
+   "transfer_surplus_rese",
+   "transfer_housing_imprest",
+   "transfer_oth",
+   "adj_lossgain",
+   "withdra_legal_surplus",
+   "withdra_legal_pubfund",
+   "withdra_biz_devfund",
+   "withdra_rese_fund",
+   "withdra_oth_ersu",
+   "workers_welfare",
+   "distr_profit_shrhder",
+   "prfshare_payable_dvd",
+   "comshare_payable_dvd",
+   "capit_comstock_div",
+   "update_flag"
+  ],
+  "params": {
+   "period": "20260930"
+  },
+  "error": "",
+  "secs": 25.2
+ },
+ "balancesheet_vip": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 7000,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "f_ann_date",
+   "end_date",
+   "report_type",
+   "comp_type",
+   "end_type",
+   "total_share",
+   "cap_rese",
+   "undistr_porfit",
+   "surplus_rese",
+   "special_rese",
+   "money_cap",
+   "trad_asset",
+   "notes_receiv",
+   "accounts_receiv",
+   "oth_receiv",
+   "prepayment",
+   "div_receiv",
+   "int_receiv",
+   "inventories",
+   "amor_exp",
+   "nca_within_1y",
+   "sett_rsrv",
+   "loanto_oth_bank_fi",
+   "premium_receiv",
+   "reinsur_receiv",
+   "reinsur_res_receiv",
+   "pur_resale_fa",
+   "oth_cur_assets",
+   "total_cur_assets",
+   "fa_avail_for_sale",
+   "htm_invest",
+   "lt_eqt_invest",
+   "invest_real_estate",
+   "time_deposits",
+   "oth_assets",
+   "lt_rec",
+   "fix_assets",
+   "cip",
+   "const_materials",
+   "fixed_assets_disp",
+   "produc_bio_assets",
+   "oil_and_gas_assets",
+   "intan_assets",
+   "r_and_d",
+   "goodwill",
+   "lt_amor_exp",
+   "defer_tax_assets",
+   "decr_in_disbur",
+   "oth_nca",
+   "total_nca",
+   "cash_reser_cb",
+   "depos_in_oth_bfi",
+   "prec_metals",
+   "deriv_assets",
+   "rr_reins_une_prem",
+   "rr_reins_outstd_cla",
+   "rr_reins_lins_liab",
+   "rr_reins_lthins_liab",
+   "refund_depos",
+   "ph_pledge_loans",
+   "refund_cap_depos",
+   "indep_acct_assets",
+   "client_depos",
+   "client_prov",
+   "transac_seat_fee",
+   "invest_as_receiv",
+   "total_assets",
+   "lt_borr",
+   "st_borr",
+   "cb_borr",
+   "depos_ib_deposits",
+   "loan_oth_bank",
+   "trading_fl",
+   "notes_payable",
+   "acct_payable",
+   "adv_receipts",
+   "sold_for_repur_fa",
+   "comm_payable",
+   "payroll_payable",
+   "taxes_payable",
+   "int_payable",
+   "div_payable",
+   "oth_payable",
+   "acc_exp",
+   "deferred_inc",
+   "st_bonds_payable",
+   "payable_to_reinsurer",
+   "rsrv_insur_cont",
+   "acting_trading_sec",
+   "acting_uw_sec",
+   "non_cur_liab_due_1y",
+   "oth_cur_liab",
+   "total_cur_liab",
+   "bond_payable",
+   "lt_payable",
+   "specific_payables",
+   "estimated_liab",
+   "defer_tax_liab",
+   "defer_inc_non_cur_liab",
+   "oth_ncl",
+   "total_ncl",
+   "depos_oth_bfi",
+   "deriv_liab",
+   "depos",
+   "agency_bus_liab",
+   "oth_liab",
+   "prem_receiv_adva",
+   "depos_received",
+   "ph_invest",
+   "reser_une_prem",
+   "reser_outstd_claims",
+   "reser_lins_liab",
+   "reser_lthins_liab",
+   "indept_acc_liab",
+   "pledge_borr",
+   "indem_payable",
+   "policy_div_payable",
+   "total_liab",
+   "treasury_share",
+   "ordin_risk_reser",
+   "forex_differ",
+   "invest_loss_unconf",
+   "minority_int",
+   "total_hldr_eqy_exc_min_int",
+   "total_hldr_eqy_inc_min_int",
+   "total_liab_hldr_eqy",
+   "lt_payroll_payable",
+   "oth_comp_income",
+   "oth_eqt_tools",
+   "oth_eqt_tools_p_shr",
+   "lending_funds",
+   "acc_receivable",
+   "st_fin_payable",
+   "payables",
+   "hfs_assets",
+   "hfs_sales",
+   "cost_fin_assets",
+   "fair_value_fin_assets",
+   "contract_assets",
+   "contract_liab",
+   "accounts_receiv_bill",
+   "accounts_pay",
+   "oth_rcv_total",
+   "fix_assets_total",
+   "cip_total",
+   "oth_pay_total",
+   "long_pay_total",
+   "debt_invest",
+   "oth_debt_invest",
+   "update_flag"
+  ],
+  "params": {
+   "period": "20260930"
+  },
+  "error": "",
+  "secs": 29.6
+ },
+ "cashflow_vip": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 5626,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "f_ann_date",
+   "end_date",
+   "comp_type",
+   "report_type",
+   "end_type",
+   "net_profit",
+   "finan_exp",
+   "c_fr_sale_sg",
+   "recp_tax_rends",
+   "n_depos_incr_fi",
+   "n_incr_loans_cb",
+   "n_inc_borr_oth_fi",
+   "prem_fr_orig_contr",
+   "n_incr_insured_dep",
+   "n_reinsur_prem",
+   "n_incr_disp_tfa",
+   "ifc_cash_incr",
+   "n_incr_disp_faas",
+   "n_incr_loans_oth_bank",
+   "n_cap_incr_repur",
+   "c_fr_oth_operate_a",
+   "c_inf_fr_operate_a",
+   "c_paid_goods_s",
+   "c_paid_to_for_empl",
+   "c_paid_for_taxes",
+   "n_incr_clt_loan_adv",
+   "n_incr_dep_cbob",
+   "c_pay_claims_orig_inco",
+   "pay_handling_chrg",
+   "pay_comm_insur_plcy",
+   "oth_cash_pay_oper_act",
+   "st_cash_out_act",
+   "n_cashflow_act",
+   "oth_recp_ral_inv_act",
+   "c_disp_withdrwl_invest",
+   "c_recp_return_invest",
+   "n_recp_disp_fiolta",
+   "n_recp_disp_sobu",
+   "stot_inflows_inv_act",
+   "c_pay_acq_const_fiolta",
+   "c_paid_invest",
+   "n_disp_subs_oth_biz",
+   "oth_pay_ral_inv_act",
+   "n_incr_pledge_loan",
+   "stot_out_inv_act",
+   "n_cashflow_inv_act",
+   "c_recp_borrow",
+   "proc_issue_bonds",
+   "oth_cash_recp_ral_fnc_act",
+   "stot_cash_in_fnc_act",
+   "free_cashflow",
+   "c_prepay_amt_borr",
+   "c_pay_dist_dpcp_int_exp",
+   "incl_dvd_profit_paid_sc_ms",
+   "oth_cashpay_ral_fnc_act",
+   "stot_cashout_fnc_act",
+   "n_cash_flows_fnc_act",
+   "eff_fx_flu_cash",
+   "n_incr_cash_cash_equ",
+   "c_cash_equ_beg_period",
+   "c_cash_equ_end_period",
+   "c_recp_cap_contrib",
+   "incl_cash_rec_saims",
+   "uncon_invest_loss",
+   "prov_depr_assets",
+   "depr_fa_coga_dpba",
+   "amort_intang_assets",
+   "lt_amort_deferred_exp",
+   "decr_deferred_exp",
+   "incr_acc_exp",
+   "loss_disp_fiolta",
+   "loss_scr_fa",
+   "loss_fv_chg",
+   "invest_loss",
+   "decr_def_inc_tax_assets",
+   "incr_def_inc_tax_liab",
+   "decr_inventories",
+   "decr_oper_payable",
+   "incr_oper_payable",
+   "others",
+   "im_net_cashflow_oper_act",
+   "conv_debt_into_cap",
+   "conv_copbonds_due_within_1y",
+   "fa_fnc_leases",
+   "im_n_incr_cash_equ",
+   "net_dism_capital_add",
+   "net_cash_rece_sec",
+   "credit_impa_loss",
+   "use_right_asset_dep",
+   "oth_loss_asset",
+   "end_bal_cash",
+   "beg_bal_cash",
+   "end_bal_cash_equ",
+   "beg_bal_cash_equ",
+   "update_flag"
+  ],
+  "params": {
+   "period": "20260930"
+  },
+  "error": "",
+  "secs": 14.9
+ },
+ "fina_indicator_vip": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 6737,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "eps",
+   "dt_eps",
+   "total_revenue_ps",
+   "revenue_ps",
+   "capital_rese_ps",
+   "surplus_rese_ps",
+   "undist_profit_ps",
+   "extra_item",
+   "profit_dedt",
+   "gross_margin",
+   "current_ratio",
+   "quick_ratio",
+   "cash_ratio",
+   "ar_turn",
+   "ca_turn",
+   "fa_turn",
+   "assets_turn",
+   "op_income",
+   "ebit",
+   "ebitda",
+   "fcff",
+   "fcfe",
+   "current_exint",
+   "noncurrent_exint",
+   "interestdebt",
+   "netdebt",
+   "tangible_asset",
+   "working_capital",
+   "networking_capital",
+   "invest_capital",
+   "retained_earnings",
+   "diluted2_eps",
+   "bps",
+   "ocfps",
+   "retainedps",
+   "cfps",
+   "ebit_ps",
+   "fcff_ps",
+   "fcfe_ps",
+   "netprofit_margin",
+   "grossprofit_margin",
+   "cogs_of_sales",
+   "expense_of_sales",
+   "profit_to_gr",
+   "saleexp_to_gr",
+   "adminexp_of_gr",
+   "finaexp_of_gr",
+   "impai_ttm",
+   "gc_of_gr",
+   "op_of_gr",
+   "ebit_of_gr",
+   "roe",
+   "roe_waa",
+   "roe_dt",
+   "roa",
+   "npta",
+   "roic",
+   "roe_yearly",
+   "roa2_yearly",
+   "debt_to_assets",
+   "assets_to_eqt",
+   "dp_assets_to_eqt",
+   "ca_to_assets",
+   "nca_to_assets",
+   "tbassets_to_totalassets",
+   "int_to_talcap",
+   "eqt_to_talcapital",
+   "currentdebt_to_debt",
+   "longdeb_to_debt",
+   "ocf_to_shortdebt",
+   "debt_to_eqt",
+   "eqt_to_debt",
+   "eqt_to_interestdebt",
+   "tangibleasset_to_debt",
+   "tangasset_to_intdebt",
+   "tangibleasset_to_netdebt",
+   "ocf_to_debt",
+   "turn_days",
+   "roa_yearly",
+   "roa_dp",
+   "fixed_assets",
+   "profit_to_op",
+   "q_saleexp_to_gr",
+   "q_gc_to_gr",
+   "q_roe",
+   "q_dt_roe",
+   "q_npta",
+   "q_ocf_to_sales",
+   "basic_eps_yoy",
+   "dt_eps_yoy",
+   "cfps_yoy",
+   "op_yoy",
+   "ebt_yoy",
+   "netprofit_yoy",
+   "dt_netprofit_yoy",
+   "ocf_yoy",
+   "roe_yoy",
+   "bps_yoy",
+   "assets_yoy",
+   "eqt_yoy",
+   "tr_yoy",
+   "or_yoy",
+   "q_sales_yoy",
+   "q_op_qoq",
+   "equity_yoy",
+   "update_flag"
+  ],
+  "params": {
+   "period": "20260930"
+  },
+  "error": "",
+  "secs": 24.8
+ },
+ "forecast_vip": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 213,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "type",
+   "p_change_min",
+   "p_change_max",
+   "net_profit_min",
+   "net_profit_max",
+   "last_parent_net",
+   "first_ann_date",
+   "summary",
+   "change_reason",
+   "update_flag"
+  ],
+  "params": {
+   "period": "20260930"
+  },
+  "error": "",
+  "secs": 0.9
+ },
+ "express_vip": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 12,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "revenue",
+   "operate_profit",
+   "total_profit",
+   "n_income",
+   "total_assets",
+   "total_hldr_eqy_exc_min_int",
+   "diluted_eps",
+   "diluted_roe",
+   "yoy_net_profit",
+   "bps",
+   "open_net_assets",
+   "open_bps",
+   "perf_summary",
+   "update_flag"
+  ],
+  "params": {
+   "period": "20260930"
+  },
+  "error": "",
+  "secs": 3.0
+ },
+ "dividend": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 91,
+  "columns": [
+   "ts_code",
+   "end_date",
+   "ann_date",
+   "div_proc",
+   "stk_div",
+   "stk_bo_rate",
+   "stk_co_rate",
+   "cash_div",
+   "cash_div_tax",
+   "record_date",
+   "ex_date",
+   "pay_date",
+   "div_listdate",
+   "imp_ann_date"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "fina_audit": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 1,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "audit_result",
+   "audit_fees",
+   "audit_agency",
+   "audit_sign"
+  ],
+  "params": {
+   "ts_code": "600519.SH",
+   "period": "20251231"
+  },
+  "error": "",
+  "secs": 3.5
+ },
+ "fina_mainbz_vip": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 10000,
+  "columns": [
+   "ts_code",
+   "end_date",
+   "bz_item",
+   "bz_code",
+   "bz_sales",
+   "bz_profit",
+   "bz_cost",
+   "curr_type"
+  ],
+  "params": {
+   "period": "20251231"
+  },
+  "error": "",
+  "secs": 5.6
+ },
+ "disclosure_date": {
+  "category": "Financials",
+  "status": "ok",
+  "rows": 5508,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "pre_date",
+   "actual_date"
+  ],
+  "params": {
+   "end_date": "20251231"
+  },
+  "error": "",
+  "secs": 1.1
+ },
+ "top10_holders": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 873,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "holder_name",
+   "hold_amount",
+   "hold_ratio",
+   "hold_float_ratio",
+   "hold_change",
+   "holder_type"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "top10_floatholders": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 1031,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "holder_name",
+   "hold_amount",
+   "hold_ratio",
+   "hold_float_ratio",
+   "hold_change",
+   "holder_type"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "pledge_stat": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 2281,
+  "columns": [
+   "ts_code",
+   "end_date",
+   "pledge_count",
+   "unrest_pledge",
+   "rest_pledge",
+   "total_share",
+   "pledge_ratio"
+  ],
+  "params": {
+   "end_date": "20261225"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "pledge_detail": {
+  "category": "Holders and events",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "holder_name",
+   "pledge_amount",
+   "start_date",
+   "end_date",
+   "is_release",
+   "release_date",
+   "pledgor",
+   "holding_amount",
+   "pledged_amount",
+   "p_total_ratio",
+   "h_total_ratio",
+   "is_buyback"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 2.1
+ },
+ "repurchase": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 43,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "proc",
+   "exp_date",
+   "vol",
+   "amount",
+   "high_limit",
+   "low_limit"
+  ],
+  "params": {
+   "ann_date": "20261230"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "share_float": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 9928,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "float_date",
+   "float_share",
+   "float_ratio",
+   "holder_name",
+   "share_type"
+  ],
+  "params": {
+   "ann_date": "20261230"
+  },
+  "error": "",
+  "secs": 8.0
+ },
+ "block_trade": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 98,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "price",
+   "vol",
+   "amount",
+   "buyer",
+   "seller"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 0.6
+ },
+ "stk_holdernumber": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 108,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "holder_num"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "stk_holdertrade": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 53,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "holder_name",
+   "holder_type",
+   "in_de",
+   "change_vol",
+   "change_ratio",
+   "after_share",
+   "after_ratio",
+   "avg_price",
+   "total_share"
+  ],
+  "params": {
+   "ann_date": "20261230"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "stk_surv": {
+  "category": "Holders and events",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "ts_code",
+   "name",
+   "surv_date",
+   "fund_visitors",
+   "rece_place",
+   "rece_mode",
+   "rece_org",
+   "org_type",
+   "comp_rece"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.1
+ },
+ "report_rc": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 160,
+  "columns": [
+   "ts_code",
+   "name",
+   "report_date",
+   "report_title",
+   "report_type",
+   "classify",
+   "org_name",
+   "author_name",
+   "quarter",
+   "op_rt",
+   "op_pr",
+   "tp",
+   "np",
+   "eps",
+   "pe",
+   "rd",
+   "roe",
+   "ev_ebitda",
+   "rating",
+   "max_price",
+   "min_price"
+  ],
+  "params": {
+   "report_date": "20261230"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "broker_recommend": {
+  "category": "Holders and events",
+  "status": "ok",
+  "rows": 265,
+  "columns": [
+   "month",
+   "broker",
+   "ts_code",
+   "name"
+  ],
+  "params": {
+   "month": "202611"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "concept": {
+  "category": "Holders and events",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {},
+  "error": "XunXiaoTong concept error 40101: 请指定正确的接口名"
+ },
+ "concept_detail": {
+  "category": "Holders and events",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "XunXiaoTong concept_detail error 40101: 请指定正确的接口名"
+ },
+ "stk_factor": {
+  "category": "Pre-built signals",
+  "status": "ok",
+  "rows": 5578,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "close",
+   "open",
+   "high",
+   "low",
+   "pre_close",
+   "change",
+   "pct_change",
+   "vol",
+   "amount",
+   "adj_factor",
+   "open_hfq",
+   "open_qfq",
+   "close_hfq",
+   "close_qfq",
+   "high_hfq",
+   "high_qfq",
+   "low_hfq",
+   "low_qfq",
+   "pre_close_hfq",
+   "pre_close_qfq",
+   "macd_dif",
+   "macd_dea",
+   "macd",
+   "kdj_k",
+   "kdj_d",
+   "kdj_j",
+   "rsi_6",
+   "rsi_12",
+   "rsi_24",
+   "boll_upper",
+   "boll_mid",
+   "boll_lower",
+   "cci"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 8.3
+ },
+ "stk_factor_pro": {
+  "category": "Pre-built signals",
+  "status": "ok",
+  "rows": 5580,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "open",
+   "open_hfq",
+   "open_qfq",
+   "high",
+   "high_hfq",
+   "high_qfq",
+   "low",
+   "low_hfq",
+   "low_qfq",
+   "close",
+   "close_hfq",
+   "close_qfq",
+   "pre_close",
+   "change",
+   "pct_chg",
+   "vol",
+   "amount",
+   "turnover_rate",
+   "turnover_rate_f",
+   "volume_ratio",
+   "pe",
+   "pe_ttm",
+   "pb",
+   "ps",
+   "ps_ttm",
+   "dv_ratio",
+   "dv_ttm",
+   "total_share",
+   "float_share",
+   "free_share",
+   "total_mv",
+   "circ_mv",
+   "adj_factor",
+   "asi_bfq",
+   "asi_hfq",
+   "asi_qfq",
+   "asit_bfq",
+   "asit_hfq",
+   "asit_qfq",
+   "atr_bfq",
+   "atr_hfq",
+   "atr_qfq",
+   "bbi_bfq",
+   "bbi_hfq",
+   "bbi_qfq",
+   "bias1_bfq",
+   "bias1_hfq",
+   "bias1_qfq",
+   "bias2_bfq",
+   "bias2_hfq",
+   "bias2_qfq",
+   "bias3_bfq",
+   "bias3_hfq",
+   "bias3_qfq",
+   "boll_lower_bfq",
+   "boll_lower_hfq",
+   "boll_lower_qfq",
+   "boll_mid_bfq",
+   "boll_mid_hfq",
+   "boll_mid_qfq",
+   "boll_upper_bfq",
+   "boll_upper_hfq",
+   "boll_upper_qfq",
+   "brar_ar_bfq",
+   "brar_ar_hfq",
+   "brar_ar_qfq",
+   "brar_br_bfq",
+   "brar_br_hfq",
+   "brar_br_qfq",
+   "cci_bfq",
+   "cci_hfq",
+   "cci_qfq",
+   "cr_bfq",
+   "cr_hfq",
+   "cr_qfq",
+   "dfma_dif_bfq",
+   "dfma_dif_hfq",
+   "dfma_dif_qfq",
+   "dfma_difma_bfq",
+   "dfma_difma_hfq",
+   "dfma_difma_qfq",
+   "dmi_adx_bfq",
+   "dmi_adx_hfq",
+   "dmi_adx_qfq",
+   "dmi_adxr_bfq",
+   "dmi_adxr_hfq",
+   "dmi_adxr_qfq",
+   "dmi_mdi_bfq",
+   "dmi_mdi_hfq",
+   "dmi_mdi_qfq",
+   "dmi_pdi_bfq",
+   "dmi_pdi_hfq",
+   "dmi_pdi_qfq",
+   "downdays",
+   "updays",
+   "dpo_bfq",
+   "dpo_hfq",
+   "dpo_qfq",
+   "madpo_bfq",
+   "madpo_hfq",
+   "madpo_qfq",
+   "ema_bfq_10",
+   "ema_bfq_20",
+   "ema_bfq_250",
+   "ema_bfq_30",
+   "ema_bfq_5",
+   "ema_bfq_60",
+   "ema_bfq_90",
+   "ema_hfq_10",
+   "ema_hfq_20",
+   "ema_hfq_250",
+   "ema_hfq_30",
+   "ema_hfq_5",
+   "ema_hfq_60",
+   "ema_hfq_90",
+   "ema_qfq_10",
+   "ema_qfq_20",
+   "ema_qfq_250",
+   "ema_qfq_30",
+   "ema_qfq_5",
+   "ema_qfq_60",
+   "ema_qfq_90",
+   "emv_bfq",
+   "emv_hfq",
+   "emv_qfq",
+   "maemv_bfq",
+   "maemv_hfq",
+   "maemv_qfq",
+   "expma_12_bfq",
+   "expma_12_hfq",
+   "expma_12_qfq",
+   "expma_50_bfq",
+   "expma_50_hfq",
+   "expma_50_qfq",
+   "kdj_bfq",
+   "kdj_hfq",
+   "kdj_qfq",
+   "kdj_d_bfq",
+   "kdj_d_hfq",
+   "kdj_d_qfq",
+   "kdj_k_bfq",
+   "kdj_k_hfq",
+   "kdj_k_qfq",
+   "ktn_down_bfq",
+   "ktn_down_hfq",
+   "ktn_down_qfq",
+   "ktn_mid_bfq",
+   "ktn_mid_hfq",
+   "ktn_mid_qfq",
+   "ktn_upper_bfq",
+   "ktn_upper_hfq",
+   "ktn_upper_qfq",
+   "lowdays",
+   "topdays",
+   "ma_bfq_10",
+   "ma_bfq_20",
+   "ma_bfq_250",
+   "ma_bfq_30",
+   "ma_bfq_5",
+   "ma_bfq_60",
+   "ma_bfq_90",
+   "ma_hfq_10",
+   "ma_hfq_20",
+   "ma_hfq_250",
+   "ma_hfq_30",
+   "ma_hfq_5",
+   "ma_hfq_60",
+   "ma_hfq_90",
+   "ma_qfq_10",
+   "ma_qfq_20",
+   "ma_qfq_250",
+   "ma_qfq_30",
+   "ma_qfq_5",
+   "ma_qfq_60",
+   "ma_qfq_90",
+   "macd_bfq",
+   "macd_hfq",
+   "macd_qfq",
+   "macd_dea_bfq",
+   "macd_dea_hfq",
+   "macd_dea_qfq",
+   "macd_dif_bfq",
+   "macd_dif_hfq",
+   "macd_dif_qfq",
+   "mass_bfq",
+   "mass_hfq",
+   "mass_qfq",
+   "ma_mass_bfq",
+   "ma_mass_hfq",
+   "ma_mass_qfq",
+   "mfi_bfq",
+   "mfi_hfq",
+   "mfi_qfq",
+   "mtm_bfq",
+   "mtm_hfq",
+   "mtm_qfq",
+   "mtmma_bfq",
+   "mtmma_hfq",
+   "mtmma_qfq",
+   "obv_bfq",
+   "obv_hfq",
+   "obv_qfq",
+   "psy_bfq",
+   "psy_hfq",
+   "psy_qfq",
+   "psyma_bfq",
+   "psyma_hfq",
+   "psyma_qfq",
+   "roc_bfq",
+   "roc_hfq",
+   "roc_qfq",
+   "maroc_bfq",
+   "maroc_hfq",
+   "maroc_qfq",
+   "rsi_bfq_12",
+   "rsi_bfq_24",
+   "rsi_bfq_6",
+   "rsi_hfq_12",
+   "rsi_hfq_24",
+   "rsi_hfq_6",
+   "rsi_qfq_12",
+   "rsi_qfq_24",
+   "rsi_qfq_6",
+   "taq_down_bfq",
+   "taq_down_hfq",
+   "taq_down_qfq",
+   "taq_mid_bfq",
+   "taq_mid_hfq",
+   "taq_mid_qfq",
+   "taq_up_bfq",
+   "taq_up_hfq",
+   "taq_up_qfq",
+   "trix_bfq",
+   "trix_hfq",
+   "trix_qfq",
+   "trma_bfq",
+   "trma_hfq",
+   "trma_qfq",
+   "vr_bfq",
+   "vr_hfq",
+   "vr_qfq",
+   "wr_bfq",
+   "wr_hfq",
+   "wr_qfq",
+   "wr1_bfq",
+   "wr1_hfq",
+   "wr1_qfq",
+   "xsii_td1_bfq",
+   "xsii_td1_hfq",
+   "xsii_td1_qfq",
+   "xsii_td2_bfq",
+   "xsii_td2_hfq",
+   "xsii_td2_qfq",
+   "xsii_td3_bfq",
+   "xsii_td3_hfq",
+   "xsii_td3_qfq",
+   "xsii_td4_bfq",
+   "xsii_td4_hfq",
+   "xsii_td4_qfq"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 49.3
+ },
+ "cyq_perf": {
+  "category": "Pre-built signals",
+  "status": "ok",
+  "rows": 5580,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "his_low",
+   "his_high",
+   "cost_5pct",
+   "cost_15pct",
+   "cost_50pct",
+   "cost_85pct",
+   "cost_95pct",
+   "weight_avg",
+   "winner_rate"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 1.3
+ },
+ "cyq_chips": {
+  "category": "Pre-built signals",
+  "status": "ok",
+  "rows": 100,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "price",
+   "percent"
+  ],
+  "params": {
+   "ts_code": "600519.SH",
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 2.7
+ },
+ "stk_nineturn": {
+  "category": "Pre-built signals",
+  "status": "ok",
+  "rows": 5578,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "freq",
+   "open",
+   "high",
+   "low",
+   "close",
+   "vol",
+   "amount",
+   "up_count",
+   "down_count",
+   "nine_up_turn",
+   "nine_down_turn"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 4.6
+ },
+ "stk_ah_comparison": {
+  "category": "Pre-built signals",
+  "status": "ok",
+  "rows": 211,
+  "columns": [
+   "hk_code",
+   "ts_code",
+   "trade_date",
+   "hk_name",
+   "hk_pct_chg",
+   "hk_close",
+   "name",
+   "close",
+   "pct_chg",
+   "ah_comparison",
+   "ah_premium"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 1.9
+ },
+ "idx_factor_pro": {
+  "category": "Pre-built signals",
+  "status": "ok",
+  "rows": 3123,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "open",
+   "high",
+   "low",
+   "close",
+   "pre_close",
+   "change",
+   "pct_change",
+   "vol",
+   "amount",
+   "asi_bfq",
+   "asit_bfq",
+   "atr_bfq",
+   "bbi_bfq",
+   "bias1_bfq",
+   "bias2_bfq",
+   "bias3_bfq",
+   "boll_lower_bfq",
+   "boll_mid_bfq",
+   "boll_upper_bfq",
+   "brar_ar_bfq",
+   "brar_br_bfq",
+   "cci_bfq",
+   "cr_bfq",
+   "dfma_dif_bfq",
+   "dfma_difma_bfq",
+   "dmi_adx_bfq",
+   "dmi_adxr_bfq",
+   "dmi_mdi_bfq",
+   "dmi_pdi_bfq",
+   "downdays",
+   "updays",
+   "dpo_bfq",
+   "madpo_bfq",
+   "ema_bfq_10",
+   "ema_bfq_20",
+   "ema_bfq_250",
+   "ema_bfq_30",
+   "ema_bfq_5",
+   "ema_bfq_60",
+   "ema_bfq_90",
+   "emv_bfq",
+   "maemv_bfq",
+   "expma_12_bfq",
+   "expma_50_bfq",
+   "kdj_bfq",
+   "kdj_d_bfq",
+   "kdj_k_bfq",
+   "ktn_down_bfq",
+   "ktn_mid_bfq",
+   "ktn_upper_bfq",
+   "lowdays",
+   "topdays",
+   "ma_bfq_10",
+   "ma_bfq_20",
+   "ma_bfq_250",
+   "ma_bfq_30",
+   "ma_bfq_5",
+   "ma_bfq_60",
+   "ma_bfq_90",
+   "macd_bfq",
+   "macd_dea_bfq",
+   "macd_dif_bfq",
+   "mass_bfq",
+   "ma_mass_bfq",
+   "mfi_bfq",
+   "mtm_bfq",
+   "mtmma_bfq",
+   "obv_bfq",
+   "psy_bfq",
+   "psyma_bfq",
+   "roc_bfq",
+   "maroc_bfq",
+   "rsi_bfq_12",
+   "rsi_bfq_24",
+   "rsi_bfq_6",
+   "taq_down_bfq",
+   "taq_mid_bfq",
+   "taq_up_bfq",
+   "trix_bfq",
+   "trma_bfq",
+   "vr_bfq",
+   "wr_bfq",
+   "wr1_bfq",
+   "xsii_td1_bfq",
+   "xsii_td2_bfq",
+   "xsii_td3_bfq",
+   "xsii_td4_bfq"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 13.6
+ },
+ "fund_factor_pro": {
+  "category": "Pre-built signals",
+  "status": "ok",
+  "rows": 2211,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "trade_date_doris",
+   "open",
+   "high",
+   "low",
+   "close",
+   "pre_close",
+   "change",
+   "pct_change",
+   "vol",
+   "amount",
+   "asi_bfq",
+   "asit_bfq",
+   "atr_bfq",
+   "bbi_bfq",
+   "bias1_bfq",
+   "bias2_bfq",
+   "bias3_bfq",
+   "boll_lower_bfq",
+   "boll_mid_bfq",
+   "boll_upper_bfq",
+   "brar_ar_bfq",
+   "brar_br_bfq",
+   "cci_bfq",
+   "cr_bfq",
+   "dfma_dif_bfq",
+   "dfma_difma_bfq",
+   "dmi_adx_bfq",
+   "dmi_adxr_bfq",
+   "dmi_mdi_bfq",
+   "dmi_pdi_bfq",
+   "downdays",
+   "updays",
+   "dpo_bfq",
+   "madpo_bfq",
+   "ema_bfq_10",
+   "ema_bfq_20",
+   "ema_bfq_250",
+   "ema_bfq_30",
+   "ema_bfq_5",
+   "ema_bfq_60",
+   "ema_bfq_90",
+   "emv_bfq",
+   "maemv_bfq",
+   "expma_12_bfq",
+   "expma_50_bfq",
+   "kdj_bfq",
+   "kdj_d_bfq",
+   "kdj_k_bfq",
+   "ktn_down_bfq",
+   "ktn_mid_bfq",
+   "ktn_upper_bfq",
+   "lowdays",
+   "topdays",
+   "ma_bfq_10",
+   "ma_bfq_20",
+   "ma_bfq_250",
+   "ma_bfq_30",
+   "ma_bfq_5",
+   "ma_bfq_60",
+   "ma_bfq_90",
+   "macd_bfq",
+   "macd_dea_bfq",
+   "macd_dif_bfq",
+   "mass_bfq",
+   "ma_mass_bfq",
+   "mfi_bfq",
+   "mtm_bfq",
+   "mtmma_bfq",
+   "obv_bfq",
+   "psy_bfq",
+   "psyma_bfq",
+   "roc_bfq",
+   "maroc_bfq",
+   "rsi_bfq_12",
+   "rsi_bfq_24",
+   "rsi_bfq_6",
+   "taq_down_bfq",
+   "taq_mid_bfq",
+   "taq_up_bfq",
+   "trix_bfq",
+   "trma_bfq",
+   "vr_bfq",
+   "wr_bfq",
+   "wr1_bfq",
+   "xsii_td1_bfq",
+   "xsii_td2_bfq",
+   "xsii_td3_bfq",
+   "xsii_td4_bfq"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 6.2
+ },
+ "moneyflow": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 5587,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "buy_sm_vol",
+   "buy_sm_amount",
+   "sell_sm_vol",
+   "sell_sm_amount",
+   "buy_md_vol",
+   "buy_md_amount",
+   "sell_md_vol",
+   "sell_md_amount",
+   "buy_lg_vol",
+   "buy_lg_amount",
+   "sell_lg_vol",
+   "sell_lg_amount",
+   "buy_elg_vol",
+   "buy_elg_amount",
+   "sell_elg_vol",
+   "sell_elg_amount",
+   "net_mf_vol",
+   "net_mf_amount"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.0
+ },
+ "moneyflow_ths": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 5219,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "name",
+   "pct_change",
+   "latest",
+   "net_amount",
+   "net_d5_amount",
+   "buy_lg_amount",
+   "buy_lg_amount_rate",
+   "buy_md_amount",
+   "buy_md_amount_rate",
+   "buy_sm_amount",
+   "buy_sm_amount_rate"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 2.4
+ },
+ "moneyflow_dc": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 6046,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "name",
+   "pct_change",
+   "close",
+   "net_amount",
+   "net_amount_rate",
+   "buy_elg_amount",
+   "buy_elg_amount_rate",
+   "buy_lg_amount",
+   "buy_lg_amount_rate",
+   "buy_md_amount",
+   "buy_md_amount_rate",
+   "buy_sm_amount",
+   "buy_sm_amount_rate"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 4.1
+ },
+ "moneyflow_ind_ths": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 90,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "industry",
+   "lead_stock",
+   "close",
+   "pct_change",
+   "company_num",
+   "pct_change_stock",
+   "close_price",
+   "net_buy_amount",
+   "net_sell_amount",
+   "net_amount"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 1.1
+ },
+ "moneyflow_ind_dc": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 1102,
+  "columns": [
+   "trade_date",
+   "content_type",
+   "ts_code",
+   "name",
+   "pct_change",
+   "close",
+   "net_amount",
+   "net_amount_rate",
+   "buy_elg_amount",
+   "buy_elg_amount_rate",
+   "buy_lg_amount",
+   "buy_lg_amount_rate",
+   "buy_md_amount",
+   "buy_md_amount_rate",
+   "buy_sm_amount",
+   "buy_sm_amount_rate",
+   "buy_sm_amount_stock",
+   "rank"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.7
+ },
+ "moneyflow_mkt_dc": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 1,
+  "columns": [
+   "trade_date",
+   "close_sh",
+   "pct_change_sh",
+   "close_sz",
+   "pct_change_sz",
+   "net_amount",
+   "net_amount_rate",
+   "buy_elg_amount",
+   "buy_elg_amount_rate",
+   "buy_lg_amount",
+   "buy_lg_amount_rate",
+   "buy_md_amount",
+   "buy_md_amount_rate",
+   "buy_sm_amount",
+   "buy_sm_amount_rate"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 2.7
+ },
+ "moneyflow_hsgt": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 1,
+  "columns": [
+   "trade_date",
+   "ggt_ss",
+   "ggt_sz",
+   "hgt",
+   "sgt",
+   "north_money",
+   "south_money"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "hsgt_top10": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 20,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "name",
+   "close",
+   "change",
+   "rank",
+   "market_type",
+   "amount",
+   "net_amount",
+   "buy",
+   "sell"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "ggt_top10": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 20,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "name",
+   "close",
+   "p_change",
+   "rank",
+   "market_type",
+   "amount",
+   "net_amount",
+   "sh_amount",
+   "sh_net_amount",
+   "sh_buy",
+   "sh_sell",
+   "sz_amount",
+   "sz_net_amount",
+   "sz_buy",
+   "sz_sell"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.1
+ },
+ "ggt_daily": {
+  "category": "Money flow and margin",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "trade_date",
+   "buy_amount",
+   "buy_volume",
+   "sell_amount",
+   "sell_volume"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "hk_hold": {
+  "category": "Money flow and margin",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "code",
+   "trade_date",
+   "ts_code",
+   "name",
+   "vol",
+   "ratio",
+   "exchange"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "ccass_hold": {
+  "category": "Money flow and margin",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "name",
+   "shareholding",
+   "hold_nums",
+   "hold_ratio"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.5
+ },
+ "margin": {
+  "category": "Money flow and margin",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "trade_date",
+   "exchange_id",
+   "rzye",
+   "rzmre",
+   "rzche",
+   "rqye",
+   "rqmcl",
+   "rzrqye",
+   "rqyl"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.1
+ },
+ "margin_detail": {
+  "category": "Money flow and margin",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "rzye",
+   "rqye",
+   "rzmre",
+   "rqyl",
+   "rzche",
+   "rqchl",
+   "rqmcl",
+   "rzrqye"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "margin_secs": {
+  "category": "Money flow and margin",
+  "status": "ok",
+  "rows": 4141,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "name",
+   "exchange"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.6
+ },
+ "slb_len": {
+  "category": "Money flow and margin",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "trade_date",
+   "ob",
+   "auc_amount",
+   "repo_amount",
+   "repay_amount",
+   "cb"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "limit_list_d": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 111,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "industry",
+   "name",
+   "close",
+   "pct_chg",
+   "amount",
+   "limit_amount",
+   "float_mv",
+   "total_mv",
+   "turnover_ratio",
+   "fd_amount",
+   "first_time",
+   "last_time",
+   "open_times",
+   "up_stat",
+   "limit_times",
+   "limit"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "limit_step": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 10,
+  "columns": [
+   "ts_code",
+   "name",
+   "trade_date",
+   "nums"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "limit_cpt_list": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 20,
+  "columns": [
+   "ts_code",
+   "name",
+   "trade_date",
+   "days",
+   "up_stat",
+   "cons_nums",
+   "up_nums",
+   "pct_chg",
+   "rank"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "top_list": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 97,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "name",
+   "close",
+   "pct_change",
+   "turnover_rate",
+   "amount",
+   "l_sell",
+   "l_buy",
+   "l_amount",
+   "net_amount",
+   "net_rate",
+   "amount_rate",
+   "float_values",
+   "reason"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.6
+ },
+ "top_inst": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 968,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "exalter",
+   "buy",
+   "buy_rate",
+   "sell",
+   "sell_rate",
+   "net_buy",
+   "side",
+   "reason"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "kpl_list": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 77,
+  "columns": [
+   "ts_code",
+   "name",
+   "trade_date",
+   "lu_time",
+   "ld_time",
+   "open_time",
+   "last_time",
+   "lu_desc",
+   "tag",
+   "theme",
+   "net_change",
+   "bid_amount",
+   "status",
+   "bid_change",
+   "bid_turnover",
+   "lu_bid_vol",
+   "pct_chg",
+   "bid_pct_chg",
+   "rt_pct_chg",
+   "limit_order",
+   "amount",
+   "turnover_rate",
+   "free_float",
+   "lu_limit_order"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.1
+ },
+ "hm_list": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 121,
+  "columns": [
+   "name",
+   "desc",
+   "orgs"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.4
+ },
+ "hm_detail": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 286,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "ts_name",
+   "buy_amount",
+   "sell_amount",
+   "net_amount",
+   "hm_name",
+   "hm_orgs"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "ths_hot": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 543,
+  "columns": [
+   "trade_date",
+   "data_type",
+   "ts_code",
+   "ts_name",
+   "rank",
+   "pct_change",
+   "current_price",
+   "hot",
+   "concept",
+   "rank_time",
+   "rank_reason"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "dc_hot": {
+  "category": "Limit-up and hot lists",
+  "status": "ok",
+  "rows": 800,
+  "columns": [
+   "trade_date",
+   "data_type",
+   "ts_code",
+   "ts_name",
+   "rank",
+   "pct_change",
+   "current_price",
+   "hot",
+   "concept",
+   "rank_time"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "index_basic": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 8000,
+  "columns": [
+   "ts_code",
+   "name",
+   "market",
+   "publisher",
+   "category",
+   "base_date",
+   "base_point",
+   "list_date"
+  ],
+  "params": {
+   "market": "CSI"
+  },
+  "error": "",
+  "secs": 5.4
+ },
+ "index_daily": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 23,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "close",
+   "open",
+   "high",
+   "low",
+   "pre_close",
+   "change",
+   "pct_chg",
+   "vol",
+   "amount"
+  ],
+  "params": {
+   "ts_code": "000300.SH",
+   "start_date": "20261201",
+   "end_date": "20261231"
+  },
+  "error": "",
+  "secs": 1.2
+ },
+ "index_weight": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 300,
+  "columns": [
+   "index_code",
+   "con_code",
+   "trade_date",
+   "weight"
+  ],
+  "params": {
+   "index_code": "000300.SH",
+   "start_date": "20261201",
+   "end_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "index_dailybasic": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 38,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "total_mv",
+   "float_mv",
+   "total_share",
+   "float_share",
+   "free_share",
+   "turnover_rate",
+   "turnover_rate_f",
+   "pe",
+   "pe_ttm",
+   "pb"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "index_classify": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 511,
+  "columns": [
+   "index_code",
+   "industry_name",
+   "level",
+   "industry_code",
+   "is_pub",
+   "parent_code",
+   "src"
+  ],
+  "params": {
+   "src": "SW2021"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "index_member_all": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 1,
+  "columns": [
+   "l1_code",
+   "l1_name",
+   "l2_code",
+   "l2_name",
+   "l3_code",
+   "l3_name",
+   "ts_code",
+   "name",
+   "in_date",
+   "out_date",
+   "is_new"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "sw_daily": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 439,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "name",
+   "open",
+   "low",
+   "high",
+   "close",
+   "change",
+   "pct_change",
+   "vol",
+   "amount",
+   "pe",
+   "pb",
+   "float_mv",
+   "total_mv"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "ci_index_member": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 1,
+  "columns": [
+   "l1_code",
+   "l1_name",
+   "l2_code",
+   "l2_name",
+   "l3_code",
+   "l3_name",
+   "ts_code",
+   "name",
+   "in_date",
+   "out_date",
+   "is_new"
+  ],
+  "params": {
+   "ts_code": "600519.SH"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "ci_daily": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 442,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "open",
+   "low",
+   "high",
+   "close",
+   "pre_close",
+   "change",
+   "pct_change",
+   "vol",
+   "amount"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "ths_index": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 2517,
+  "columns": [
+   "ts_code",
+   "name",
+   "count",
+   "exchange",
+   "list_date",
+   "type"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.5
+ },
+ "ths_daily": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 1872,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "open",
+   "high",
+   "low",
+   "close",
+   "pre_close",
+   "avg_price",
+   "change",
+   "pct_change",
+   "vol",
+   "turnover_rate"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.5
+ },
+ "ths_member": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 6000,
+  "columns": [
+   "ts_code",
+   "con_code",
+   "con_name",
+   "trade_date"
+  ],
+  "params": {
+   "ts_code": "885806.TI"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "dc_index": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 1102,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "name",
+   "leading",
+   "leading_code",
+   "pct_change",
+   "leading_pct",
+   "total_mv",
+   "turnover_rate",
+   "up_num",
+   "down_num",
+   "idx_type",
+   "level"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.1
+ },
+ "dc_member": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 8000,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "con_code",
+   "name"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.6
+ },
+ "index_global": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 8,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "open",
+   "close",
+   "high",
+   "low",
+   "pre_close",
+   "change",
+   "pct_chg",
+   "swing",
+   "vol"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 2.7
+ },
+ "daily_info": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 11,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "ts_name",
+   "com_count",
+   "total_share",
+   "float_share",
+   "total_mv",
+   "float_mv",
+   "amount",
+   "vol",
+   "trans_count",
+   "pe",
+   "tr",
+   "exchange"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "sz_daily_info": {
+  "category": "Indexes and sectors",
+  "status": "ok",
+  "rows": 14,
+  "columns": [
+   "trade_date",
+   "ts_code",
+   "count",
+   "amount",
+   "vol",
+   "total_share",
+   "total_mv",
+   "float_share",
+   "float_mv"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "fund_basic": {
+  "category": "Funds",
+  "status": "ok",
+  "rows": 3084,
+  "columns": [
+   "ts_code",
+   "name",
+   "management",
+   "custodian",
+   "fund_type",
+   "found_date",
+   "due_date",
+   "list_date",
+   "issue_date",
+   "delist_date",
+   "issue_amount",
+   "m_fee",
+   "c_fee",
+   "duration_year",
+   "p_value",
+   "min_amount",
+   "exp_return",
+   "benchmark",
+   "status",
+   "invest_type",
+   "type",
+   "trustee",
+   "purc_startdate",
+   "redm_startdate",
+   "market"
+  ],
+  "params": {
+   "market": "E"
+  },
+  "error": "",
+  "secs": 5.5
+ },
+ "fund_nav": {
+  "category": "Funds",
+  "status": "ok",
+  "rows": 10500,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "nav_date",
+   "unit_nav",
+   "accum_nav",
+   "accum_div",
+   "net_asset",
+   "adj_nav",
+   "update_flag"
+  ],
+  "params": {
+   "nav_date": "20261230"
+  },
+  "error": "",
+  "secs": 2.8
+ },
+ "fund_daily": {
+  "category": "Funds",
+  "status": "ok",
+  "rows": 2211,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "pre_close",
+   "open",
+   "high",
+   "low",
+   "close",
+   "change",
+   "pct_chg",
+   "vol",
+   "amount"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 1.8
+ },
+ "fund_adj": {
+  "category": "Funds",
+  "status": "ok",
+  "rows": 2267,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "adj_factor"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "fund_share": {
+  "category": "Funds",
+  "status": "ok",
+  "rows": 1867,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "fd_share",
+   "fund_type",
+   "market"
+  ],
+  "params": {
+   "trade_date": "20261230"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "fund_portfolio": {
+  "category": "Funds",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "end_date",
+   "symbol",
+   "mkv",
+   "amount",
+   "stk_mkv_ratio",
+   "stk_float_ratio"
+  ],
+  "params": {
+   "ts_code": "110011.OF"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "fund_manager": {
+  "category": "Funds",
+  "status": "ok",
+  "rows": 4,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "name",
+   "gender",
+   "birth_year",
+   "edu",
+   "nationality",
+   "begin_date",
+   "end_date",
+   "resume"
+  ],
+  "params": {
+   "ts_code": "110011.OF"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "fund_div": {
+  "category": "Funds",
+  "status": "ok",
+  "rows": 22,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "imp_anndate",
+   "base_date",
+   "div_proc",
+   "record_date",
+   "ex_date",
+   "pay_date",
+   "earpay_date",
+   "net_ex_date",
+   "div_cash",
+   "base_unit",
+   "ear_distr",
+   "ear_amount",
+   "account_date",
+   "base_year"
+  ],
+  "params": {
+   "ts_code": "510300.SH"
+  },
+  "error": "",
+  "secs": 3.5
+ },
+ "etf_basic": {
+  "category": "Funds",
+  "status": "ok",
+  "rows": 2504,
+  "columns": [
+   "ts_code",
+   "csname",
+   "extname",
+   "cname",
+   "index_code",
+   "index_name",
+   "setup_date",
+   "list_date",
+   "list_status",
+   "exchange",
+   "mgr_name",
+   "custod_name",
+   "mgt_fee",
+   "etf_type"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 4.7
+ },
+ "fut_basic": {
+  "category": "Futures and options",
+  "status": "ok",
+  "rows": 744,
+  "columns": [
+   "ts_code",
+   "symbol",
+   "exchange",
+   "name",
+   "fut_code",
+   "multiplier",
+   "trade_unit",
+   "per_unit",
+   "quote_unit",
+   "quote_unit_desc",
+   "d_mode_desc",
+   "list_date",
+   "delist_date",
+   "d_month",
+   "last_ddate"
+  ],
+  "params": {
+   "exchange": "CFFEX"
+  },
+  "error": "",
+  "secs": 1.9
+ },
+ "fut_daily": {
+  "category": "Futures and options",
+  "status": "ok",
+  "rows": 1084,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "pre_close",
+   "pre_settle",
+   "open",
+   "high",
+   "low",
+   "close",
+   "settle",
+   "change1",
+   "change2",
+   "vol",
+   "amount",
+   "oi",
+   "oi_chg"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.5
+ },
+ "fut_holding": {
+  "category": "Futures and options",
+  "status": "ok",
+  "rows": 4000,
+  "columns": [
+   "trade_date",
+   "symbol",
+   "broker",
+   "vol",
+   "vol_chg",
+   "long_hld",
+   "long_chg",
+   "short_hld",
+   "short_chg"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "fut_wsr": {
+  "category": "Futures and options",
+  "status": "ok",
+  "rows": 1387,
+  "columns": [
+   "trade_date",
+   "symbol",
+   "fut_name",
+   "warehouse",
+   "pre_vol",
+   "vol",
+   "vol_chg",
+   "unit"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 2.9
+ },
+ "fut_settle": {
+  "category": "Futures and options",
+  "status": "ok",
+  "rows": 877,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "settle",
+   "trading_fee_rate",
+   "trading_fee",
+   "delivery_fee",
+   "b_hedging_margin_rate",
+   "s_hedging_margin_rate",
+   "long_margin_rate",
+   "short_margin_rate"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "fut_mapping": {
+  "category": "Futures and options",
+  "status": "ok",
+  "rows": 208,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "mapping_ts_code"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "opt_basic": {
+  "category": "Futures and options",
+  "status": "ok",
+  "rows": 12000,
+  "columns": [
+   "ts_code",
+   "symbol",
+   "exchange",
+   "name",
+   "per_unit",
+   "opt_code",
+   "opt_type",
+   "call_put",
+   "exercise_type",
+   "exercise_price",
+   "opt_multiplier",
+   "s_month",
+   "maturity_date",
+   "list_price",
+   "list_date",
+   "delist_date",
+   "last_edate",
+   "last_ddate",
+   "quote_unit",
+   "min_price_chg"
+  ],
+  "params": {
+   "exchange": "SSE"
+  },
+  "error": "",
+  "secs": 10.4
+ },
+ "opt_daily": {
+  "category": "Futures and options",
+  "status": "ok",
+  "rows": 15000,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "exchange",
+   "pre_settle",
+   "pre_close",
+   "open",
+   "high",
+   "low",
+   "close",
+   "settle",
+   "vol",
+   "amount",
+   "oi"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 5.5
+ },
+ "cb_basic": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 1187,
+  "columns": [
+   "ts_code",
+   "bond_full_name",
+   "bond_short_name",
+   "cb_type",
+   "cb_code",
+   "stk_code",
+   "stk_short_name",
+   "maturity",
+   "par",
+   "issue_price",
+   "issue_size",
+   "remain_size",
+   "value_date",
+   "maturity_date",
+   "rate_type",
+   "coupon_rate",
+   "add_rate",
+   "pay_per_year",
+   "list_date",
+   "delist_date",
+   "exchange",
+   "conv_start_date",
+   "conv_end_date",
+   "conv_stop_date",
+   "first_conv_price",
+   "conv_price",
+   "rate_clause"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 1.8
+ },
+ "cb_daily": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 304,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "pre_close",
+   "open",
+   "high",
+   "low",
+   "close",
+   "change",
+   "pct_chg",
+   "vol",
+   "amount"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 2.6
+ },
+ "cb_issue": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 1160,
+  "columns": [
+   "ts_code",
+   "ann_date",
+   "res_ann_date",
+   "plan_issue_size",
+   "issue_size",
+   "issue_price",
+   "issue_type",
+   "onl_code",
+   "onl_name",
+   "onl_date",
+   "onl_size",
+   "onl_pch_vol",
+   "onl_pch_num",
+   "onl_pch_excess",
+   "shd_ration_code",
+   "shd_ration_name",
+   "shd_ration_date",
+   "shd_ration_record_date",
+   "shd_ration_pay_date",
+   "shd_ration_price",
+   "shd_ration_ratio",
+   "shd_ration_size",
+   "offl_size"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.7
+ },
+ "cb_call": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 2000,
+  "columns": [
+   "ts_code",
+   "call_type",
+   "is_call",
+   "ann_date",
+   "call_date",
+   "call_price",
+   "call_price_tax",
+   "call_vol",
+   "call_amount",
+   "payment_date",
+   "call_reg_date"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.3
+ },
+ "cb_share": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 481,
+  "columns": [
+   "ts_code",
+   "bond_short_name",
+   "publish_date",
+   "end_date",
+   "issue_size",
+   "convert_price_initial",
+   "convert_price",
+   "convert_val",
+   "convert_vol",
+   "convert_ratio",
+   "acc_convert_val",
+   "acc_convert_vol",
+   "acc_convert_ratio",
+   "remain_size",
+   "total_shares"
+  ],
+  "params": {
+   "ts_code": "113052.SH"
+  },
+  "error": "",
+  "secs": 3.1
+ },
+ "repo_daily": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 33,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "repo_maturity",
+   "pre_close",
+   "open",
+   "high",
+   "low",
+   "close",
+   "weight",
+   "weight_r",
+   "amount",
+   "num"
+  ],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "yc_cb": {
+  "category": "Bonds and rates",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "ts_code": "1001.CB",
+   "trade_date": "20261230"
+  },
+  "error": "XunXiaoTong yc_cb error 40203: 抱歉，您没有接口(yc_cb)访问权限，权限的具体详情访问：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "shibor": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 23,
+  "columns": [
+   "date",
+   "on",
+   "1w",
+   "2w",
+   "1m",
+   "3m",
+   "6m",
+   "9m",
+   "1y"
+  ],
+  "params": {
+   "start_date": "20261201",
+   "end_date": "20261231"
+  },
+  "error": "",
+  "secs": 2.5
+ },
+ "shibor_lpr": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 2,
+  "columns": [
+   "date",
+   "1y",
+   "5y"
+  ],
+  "params": {
+   "start_date": "20261101",
+   "end_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "hibor": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 14,
+  "columns": [
+   "date",
+   "on",
+   "1w",
+   "2w",
+   "1m",
+   "2m",
+   "3m",
+   "6m",
+   "12m"
+  ],
+  "params": {
+   "start_date": "20261201",
+   "end_date": "20261231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "eco_cal": {
+  "category": "Bonds and rates",
+  "status": "ok",
+  "rows": 32,
+  "columns": [
+   "date",
+   "time",
+   "currency",
+   "country",
+   "event",
+   "value",
+   "pre_value",
+   "fore_value"
+  ],
+  "params": {
+   "date": "20261231"
+  },
+  "error": "",
+  "secs": 3.2
+ },
+ "hk_basic": {
+  "category": "Hong Kong, US, FX",
+  "status": "ok",
+  "rows": 2789,
+  "columns": [
+   "ts_code",
+   "name",
+   "fullname",
+   "enname",
+   "cn_spell",
+   "market",
+   "list_status",
+   "list_date",
+   "delist_date",
+   "trade_unit",
+   "isin",
+   "curr_type"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 4.6
+ },
+ "hk_daily": {
+  "category": "Hong Kong, US, FX",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "XunXiaoTong hk_daily error 40203: 抱歉，您访问接口(hk_daily)频率超限(1次/分钟)，具体频次详情：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "hk_tradecal": {
+  "category": "Hong Kong, US, FX",
+  "status": "ok",
+  "rows": 31,
+  "columns": [
+   "cal_date",
+   "is_open",
+   "pretrade_date"
+  ],
+  "params": {
+   "start_date": "20261201",
+   "end_date": "20261231"
+  },
+  "error": "",
+  "secs": 2.3
+ },
+ "hk_income": {
+  "category": "Hong Kong, US, FX",
+  "status": "ok",
+  "rows": 27,
+  "columns": [
+   "ts_code",
+   "end_date",
+   "name",
+   "ind_name",
+   "ind_value"
+  ],
+  "params": {
+   "ts_code": "00700.HK",
+   "period": "20251231"
+  },
+  "error": "",
+  "secs": 3.3
+ },
+ "us_basic": {
+  "category": "Hong Kong, US, FX",
+  "status": "ok",
+  "rows": 6000,
+  "columns": [
+   "ts_code",
+   "name",
+   "enname",
+   "classify",
+   "list_date",
+   "delist_date"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 4.4
+ },
+ "us_daily": {
+  "category": "Hong Kong, US, FX",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "trade_date": "20261231"
+  },
+  "error": "XunXiaoTong us_daily error 40203: 抱歉，您访问接口(us_daily)频率超限(1次/分钟)，具体频次详情：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "fx_obasic": {
+  "category": "Hong Kong, US, FX",
+  "status": "ok",
+  "rows": 69,
+  "columns": [
+   "ts_code",
+   "name",
+   "classify",
+   "exchange",
+   "min_unit",
+   "max_unit",
+   "pip",
+   "pip_cost",
+   "traget_spread",
+   "min_stop_distance",
+   "trading_hours",
+   "break_time"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 2.4
+ },
+ "fx_daily": {
+  "category": "Hong Kong, US, FX",
+  "status": "empty",
+  "rows": 0,
+  "columns": [
+   "ts_code",
+   "trade_date",
+   "bid_open",
+   "bid_close",
+   "bid_high",
+   "bid_low",
+   "ask_open",
+   "ask_close",
+   "ask_high",
+   "ask_low",
+   "tick_qty"
+  ],
+  "params": {
+   "trade_date": "20261230"
+  },
+  "error": "",
+  "secs": 3.4
+ },
+ "cn_gdp": {
+  "category": "Macro",
+  "status": "ok",
+  "rows": 179,
+  "columns": [
+   "quarter",
+   "gdp",
+   "gdp_yoy",
+   "pi",
+   "pi_yoy",
+   "si",
+   "si_yoy",
+   "ti",
+   "ti_yoy"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.4
+ },
+ "cn_cpi": {
+  "category": "Macro",
+  "status": "ok",
+  "rows": 515,
+  "columns": [
+   "month",
+   "nt_val",
+   "nt_yoy",
+   "nt_mom",
+   "nt_accu",
+   "town_val",
+   "town_yoy",
+   "town_mom",
+   "town_accu",
+   "cnt_val",
+   "cnt_yoy",
+   "cnt_mom",
+   "cnt_accu"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.3
+ },
+ "cn_ppi": {
+  "category": "Macro",
+  "status": "ok",
+  "rows": 422,
+  "columns": [
+   "month",
+   "ppi_yoy",
+   "ppi_mp_yoy",
+   "ppi_mp_qm_yoy",
+   "ppi_mp_rm_yoy",
+   "ppi_mp_p_yoy",
+   "ppi_cg_yoy",
+   "ppi_cg_f_yoy",
+   "ppi_cg_c_yoy",
+   "ppi_cg_adu_yoy",
+   "ppi_cg_dcg_yoy",
+   "ppi_mom",
+   "ppi_mp_mom",
+   "ppi_mp_qm_mom",
+   "ppi_mp_rm_mom",
+   "ppi_mp_p_mom",
+   "ppi_cg_mom",
+   "ppi_cg_f_mom",
+   "ppi_cg_c_mom",
+   "ppi_cg_adu_mom",
+   "ppi_cg_dcg_mom",
+   "ppi_accu",
+   "ppi_mp_accu",
+   "ppi_mp_qm_accu",
+   "ppi_mp_rm_accu",
+   "ppi_mp_p_accu",
+   "ppi_cg_accu",
+   "ppi_cg_f_accu",
+   "ppi_cg_c_accu",
+   "ppi_cg_adu_accu",
+   "ppi_cg_dcg_accu"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.3
+ },
+ "cn_m": {
+  "category": "Macro",
+  "status": "ok",
+  "rows": 587,
+  "columns": [
+   "month",
+   "m0",
+   "m0_yoy",
+   "m0_mom",
+   "m1",
+   "m1_yoy",
+   "m1_mom",
+   "m2",
+   "m2_yoy",
+   "m2_mom"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.2
+ },
+ "sf_month": {
+  "category": "Macro",
+  "status": "ok",
+  "rows": 299,
+  "columns": [
+   "month",
+   "inc_month",
+   "inc_cumval",
+   "stk_endval"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.2
+ },
+ "cn_pmi": {
+  "category": "Macro",
+  "status": "ok",
+  "rows": 263,
+  "columns": [
+   "month",
+   "pmi010000",
+   "pmi010100",
+   "pmi010200",
+   "pmi010300",
+   "pmi010400",
+   "pmi010401",
+   "pmi010402",
+   "pmi010403",
+   "pmi010500",
+   "pmi010501",
+   "pmi010502",
+   "pmi010503",
+   "pmi010600",
+   "pmi010601",
+   "pmi010602",
+   "pmi010603",
+   "pmi010700",
+   "pmi010701",
+   "pmi010702",
+   "pmi010703",
+   "pmi010800",
+   "pmi010801",
+   "pmi010802",
+   "pmi010803",
+   "pmi010900",
+   "pmi011000",
+   "pmi011100",
+   "pmi011200",
+   "pmi011300",
+   "pmi011400",
+   "pmi011500",
+   "pmi011600",
+   "pmi011700",
+   "pmi011800",
+   "pmi011900",
+   "pmi020100",
+   "pmi020101",
+   "pmi020102",
+   "pmi020200",
+   "pmi020201",
+   "pmi020202",
+   "pmi020300",
+   "pmi020301",
+   "pmi020302",
+   "pmi020400",
+   "pmi020401",
+   "pmi020402",
+   "pmi020500",
+   "pmi020501",
+   "pmi020502",
+   "pmi020600",
+   "pmi020601",
+   "pmi020602",
+   "pmi020700",
+   "pmi020800",
+   "pmi020900",
+   "pmi021000",
+   "pmi030000"
+  ],
+  "params": {},
+  "error": "",
+  "secs": 3.6
+ },
+ "news": {
+  "category": "News and text",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "src": "sina",
+   "start_date": "2026-12-31 09:00:00",
+   "end_date": "2026-12-31 10:00:00"
+  },
+  "error": "XunXiaoTong news error 40203: 抱歉，您没有接口(news)访问权限，权限的具体详情访问：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "major_news": {
+  "category": "News and text",
+  "status": "ok",
+  "rows": 800,
+  "columns": [
+   "title",
+   "pub_time",
+   "src",
+   "url"
+  ],
+  "params": {
+   "start_date": "2026-12-31 00:00:00",
+   "end_date": "2026-12-31 23:59:59"
+  },
+  "error": "",
+  "secs": 2.8
+ },
+ "cctv_news": {
+  "category": "News and text",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "date": "20261230"
+  },
+  "error": "XunXiaoTong cctv_news error 40203: 抱歉，您没有接口(cctv_news)访问权限，权限的具体详情访问：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "anns_d": {
+  "category": "News and text",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "ann_date": "20261230"
+  },
+  "error": "XunXiaoTong anns_d error 40203: 抱歉，您没有接口(anns_d)访问权限，权限的具体详情访问：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "irm_qa_sh": {
+  "category": "News and text",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "trade_date": "20261230"
+  },
+  "error": "XunXiaoTong irm_qa_sh error 40203: 抱歉，您没有接口(irm_qa_sh)访问权限，权限的具体详情访问：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "irm_qa_sz": {
+  "category": "News and text",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "trade_date": "20261230"
+  },
+  "error": "XunXiaoTong irm_qa_sz error 40203: 抱歉，您没有接口(irm_qa_sz)访问权限，权限的具体详情访问：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "research_report": {
+  "category": "News and text",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "trade_date": "20261230"
+  },
+  "error": "XunXiaoTong research_report error 40203: 抱歉，您没有接口(research_report)访问权限，权限的具体详情访问：https://tushare.pro/document/1?doc_id=108。"
+ },
+ "npr": {
+  "category": "News and text",
+  "status": "error",
+  "rows": 0,
+  "columns": [],
+  "params": {
+   "start_date": "2026-12-01 00:00:00",
+   "end_date": "2026-12-31 23:59:59"
+  },
+  "error": "XunXiaoTong npr error 40203: 抱歉，您没有接口(npr)访问权限，权限的具体详情访问：https://tushare.pro/document/1?doc_id=108。"
+ }
+}
