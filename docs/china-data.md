@@ -53,8 +53,8 @@ every company name with its dates (`namechange`, for ST). `china-factors` needs 
 
 **The long backfill** (`china-data/backfill.py`, log `data/china_data/backfill.log`): the steps above in chunks, from
 2005 for prices, valuations and sectors and from 2004 for the statements. Each chunk is an ordinary `run.py --step`
-under the lock; while a month-end record is due it keeps 10 minutes before and 45 after each slot of
-`sophie-china-month-end` free; a stop is tried once more after 30 minutes, a second stop ends it. Start it again any
+under the lock; while a month-end record is due it runs nothing (SOPHIE's job desk retries `china-month-end` once a
+day, at a time it cannot know); a stop is tried once more after 30 minutes, a second stop ends it. Start it again any
 time: it goes on where it stopped.
 
 **`china-factors`** follows the zoo's definitions (quant-wiki `strategies/china/zoo.py`, `FINAL`, tag
@@ -67,14 +67,19 @@ Tushare. It does not change the frozen paper record, which keeps its own code.
 the answer of 2026-12-31 (127 answer, with their columns) is `docs/tushare_probe_2026-12-31.json`, and the summary is in
 SOPHIE's wiki, `how-it-works/quant-research`, "Everything the relay offers".
 
-## Scheduled (Windows Task Scheduler, the user's machine)
+## Scheduled (SOPHIE's job desk, since 2027-01-01)
 
-| Task | When | Runs |
+The Windows tasks `sophie-china-weekly` and `sophie-china-month-end` are disabled (their XML is kept in SOPHIE's
+`jobs/windows-tasks-backup`). The desk runs while a SOPHIE window is open (`sophie jobs start` without one); `sophie jobs` or
+the viewer's Jobs tab show it.
+
+| Desk job | When | Runs |
 |---|---|---|
-| `sophie-china-weekly` | Saturday 07:00 | `china-data/weekly.cmd`: `china-market`, `china-hk`, `china-flows`, `china-reports`, logged to `data/china_data/weekly.log` |
-| `sophie-china-month-end` | daily 04:00, 08:00, 12:00, 16:00, 20:00 (New York) | the user's month-end script: when a China month end is due (after the close, before the next open), `china-fresh` and `china-fresh --values DATE`, then their month-end record; nothing on other days |
+| `china-weekly` | Saturday 07:00 | `china-data/weekly.cmd`: `china-market`, `china-hk`, `china-flows`, `china-reports`, logged to `data/china_data/weekly.log` |
+| `china-month-end` | last Shanghai trading day, 16:30 China time; again once a day until done | the user's month-end script (quant-wiki `strategies/china/lottery_month_end.cmd`): `china-fresh`, `china-fresh --values DATE`, Tushare `daily_basic`, then the paper records; it fails while any record is still due, so the desk tries again |
 
-Both run only while the user is logged on. SOPHIE reads their last and next run (`pipeline_status`); she never changes them.
+The desk's own locks do not see this repo's `running.lock`: a China job started by hand while the desk runs one fails
+with "another China job is running" and is tried again later.
 
 ## Rules
 

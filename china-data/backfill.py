@@ -3,8 +3,8 @@
 - **one China job at a time:** every chunk is `run.py <job> --step <step>`, under the shared lock; a chunk that finds the
   lock taken waits 10 minutes and asks again;
 - **the speed limit:** one caller, paced by `ts()` (<= 18 calls a minute, 429 Retry-After honoured);
-- **the month-end task comes first:** while a month-end record is due (`lottery_due.py` says DUE), no chunk runs within
-  10 minutes before a slot of `sophie-china-month-end` (04, 08, 12, 16, 20 New York time) or 45 minutes after it;
+- **the month-end job comes first:** while a month-end record is due (`lottery_due.py` says DUE), no chunk runs at all: the
+  job (SOPHIE's job desk, `china-month-end`) retries once a day at a time this runner does not know;
 - **a refusal is not repeated at once:** a chunk that stops for any other reason is tried once more after 30 minutes;
   a second stop ends the backfill.
 
@@ -29,8 +29,6 @@ REPO = Path(__file__).resolve().parents[1]
 PY = REPO / ".venv" / "Scripts" / "python.exe"
 DUE = Path("F:/workspace/quant-wiki/strategies/china/lottery_veto/lottery_due.py")
 LOG = REPO / "data" / "china_data" / "backfill.log"
-SLOTS = (4, 8, 12, 16, 20)  # sophie-china-month-end, New York time
-BEFORE, AFTER = 10, 45  # minutes kept free around a slot while a record is due
 SECS_PER_CALL = 4.0  # 3.3 s pacing plus the answer
 
 FROM_2005 = {"CN_TUSHARE_START": "20050101"}
@@ -67,21 +65,12 @@ def record_due() -> bool:
     return out.startswith("DUE")
 
 
-def wait_for_slot(minutes: float) -> None:
-    """Sleep until a chunk of about `minutes` ends at least BEFORE minutes before the next slot, and starts at least
-    AFTER minutes after the last one; only while a month-end record is due."""
-    while True:
-        now = dt.datetime.now()
-        days = [now.date() + dt.timedelta(days=k) for k in (-1, 0, 1)]
-        slots = [dt.datetime.combine(d, dt.time(h)) for d in days for h in SLOTS]
-        last = max(s for s in slots if s <= now)
-        nxt = min(s for s in slots if s > now)
-        free = now >= last + dt.timedelta(minutes=AFTER) and now + dt.timedelta(minutes=minutes + BEFORE) <= nxt
-        if free or not record_due():
-            return
-        until = last + dt.timedelta(minutes=AFTER) if now < last + dt.timedelta(minutes=AFTER) else nxt + dt.timedelta(minutes=AFTER)
-        say(f"a month-end record is due: waiting until {until:%H:%M} (chunk of ~{minutes:.0f} min, next slot {nxt:%H:%M})")
-        time.sleep(max(60.0, (until - now).total_seconds()))
+def wait_for_record(minutes: float) -> None:
+    """While a month-end record is due, run nothing: the month-end job (SOPHIE's job desk, china-month-end) needs the lock
+    and the key at times this runner cannot know, and retries only once a day. Look again every 30 minutes."""
+    while record_due():
+        say(f"a month-end record is due: no chunk (~{minutes:.0f} min) until it is made or its window closes; looking again in 30 min")
+        time.sleep(1800)
 
 
 def run_chunk(job: str, step: str, env: dict, days: int) -> tuple[bool, str]:
@@ -115,7 +104,7 @@ def main(argv=None) -> int:
         tries = 0
         while True:
             minutes = (days or 1) * per * SECS_PER_CALL / 60
-            wait_for_slot(minutes)
+            wait_for_record(minutes)
             t0 = time.monotonic()
             ok, summary = run_chunk(job, step, env, days)
             say(f"{job} {step}: {summary} ({(time.monotonic() - t0) / 60:.0f} min)")
