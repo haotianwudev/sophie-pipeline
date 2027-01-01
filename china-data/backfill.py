@@ -54,6 +54,9 @@ PLAN = [
     ("china-tushare-factors", "stk-nineturn", {}, 500, 1),
     ("china-tushare-factors", "stk-factor-pro", {}, 15, 10),
 ]
+# Only when named with --only (the user's call, 2027-01-01): stk_factor_pro is 74 indicators we can compute from daily and
+# adj_factor (~59 h of the relay for nothing new); stk_nineturn waits for idea 87's first check.
+ON_DEMAND = {"stk-factor-pro", "stk-nineturn"}
 
 
 def say(msg: str) -> None:
@@ -140,7 +143,7 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default="", metavar="STEPS",
                     help="comma-separated step names: run just those (e.g. stk-factor-pro,cyq-perf,stk-nineturn)")
     a = ap.parse_args(argv)
-    plan = [p for p in PLAN if not a.only or p[1] in a.only.split(",")]
+    plan = [p for p in PLAN if p[1] in a.only.split(",")] if a.only else [p for p in PLAN if p[1] not in ON_DEMAND]
     if a.only and not plan:
         ap.error(f"no step of the plan is named {a.only}")
     if a.dry_run:
