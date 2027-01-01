@@ -7,6 +7,7 @@
       GET  /api/jobs/one?name=N             a job's runs, events and newest log
       GET  /api/jobs/run?id=R               one run: its command, times, result and log (the cache folder's jobs/runs/R.log)
       GET  /api/jobs/trouble                failed, late and running jobs (cheap: for a status bar)
+      GET  /api/jobs/day?day=YYYY-MM-DD     every job on that as-of day: what happened, or whether its schedule has it due
       GET  /api/jobs/text?what=board|card|log|events[&name=N&lines=L]   the same as text, for SOPHIE's tools and /jobs
       GET  /api/jobs/alerts?after=ID        alerts recorded after event ID, and the newest event's id
       POST /api/jobs/action {"name", "action", "day", "who"}   run (with the chain after it), stop, hold, release, remove
@@ -102,6 +103,11 @@ def api(home: Path, method: str, route: str, qs: dict, body: dict | None, state:
                 return 404, {"error": f"no run {one('id')}"}
         if route == "/api/jobs/trouble":
             return 200, report.trouble(home)
+        if route == "/api/jobs/day" and one("day"):
+            try:
+                return 200, report.day(home, one("day"))
+            except ValueError:
+                return 400, {"error": "the day is YYYY-MM-DD"}
         if route == "/api/jobs/text":
             return 200, text(home, one("what"), one("name"), int(one("lines") or 0) or 40)
         if route == "/api/jobs/alerts":

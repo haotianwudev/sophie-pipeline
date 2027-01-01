@@ -253,8 +253,10 @@ def test_the_board_shows_chains_their_record_and_what_comes_next(home):
         ("prices", 0, 1, 1, "4 min"), ("signals", 1, 0, 1, ""), ("archive", 0, 0, 0, "")]   # the chain in trouble first
     assert report.headline(b["jobs"]) == "1 needs you: signals · 1 done"
     assert report.lines(b["jobs"])[1].startswith("✗ └ signals  failed") and report.trouble(home) == {"failed": 1, "late": 0, "running": 0}
-    assert report.grid(home) == {"days": ["2026-12-30"], "cells": {"prices": {"2026-12-30": {"status": "ok", "late": False, "tries": 1}},
-                                                                   "signals": {"2026-12-30": {"status": "failed", "late": False, "tries": 1}}}}
+    g = report.grid(home, ahead=0)   # past days only
+    assert g["days"] == ["2026-12-30"] and g["planned"] == []
+    assert {n: {d: (c["status"], c["late"], c["tries"]) for d, c in v.items()} for n, v in g["cells"].items()} == {
+        "prices": {"2026-12-30": ("ok", False, 1)}, "signals": {"2026-12-30": ("failed", False, 1)}}
     coming = report.upcoming(home, f.now, days=1)
     assert [(u["name"], u["then"]) for u in coming] == [("archive", []), ("prices", ["signals"])]
 
@@ -444,3 +446,30 @@ def test_a_run_asked_for_brings_the_chain_after_it_and_each_waits_for_its_own(ho
     settle(f)
     assert sorted(c[0][1] for c in f.started[n:]) == ["extra", "prices", "record", "values"]
     assert f.status("record")[-1] == ("2026-12-30", "ok") and f.status("extra")[-1] == ("2026-12-30", "ok")
+
+
+def test_the_dashboard_sees_runs_planned_days_and_any_one_day(home):
+    f = desk_with(home, prices=dict(on="daily", at="18:00"), signals=dict(after=["prices"]))
+    f.to("2026-12-30T18:00")
+    settle(f)
+    now = at("2026-12-30T19:00")
+    g = report.grid(home, now=now)
+    cell = g["cells"]["prices"]["2026-12-30"]
+    assert cell["status"] == "ok" and cell["run"] == f.started[0][1]   # the run whose log a click opens
+    assert g["planned"][:2] == ["2026-12-31", "2027-01-01"] and g["days"][-len(g["planned"]):] == g["planned"]
+    assert g["cells"]["prices"]["2026-12-31"]["status"] == "planned" and g["cells"]["signals"]["2026-12-31"]["after"]
+    assert report.history(home, "signals")[0]["run"] == f.started[1][1]
+    done = {r["name"]: r for r in report.day(home, "2026-12-30", now)["jobs"]}
+    assert done["prices"]["status"] == "ok" and done["signals"]["run"] == f.started[1][1]
+    coming = {r["name"]: r for r in report.day(home, "2027-01-04", now)["jobs"]}
+    assert coming["prices"]["status"] == "planned" and coming["prices"]["reason"].startswith("due 2027-01-0")
+    assert coming["signals"]["reason"] == "after prices"
+    assert server.api(home, "GET", "/api/jobs/day", {"day": ["2026-12-30"]}, None, {})[1]["day"] == "2026-12-30"
+    assert server.api(home, "GET", "/api/jobs/day", {"day": ["soon"]}, None, {})[0] == 400
+
+
+def test_a_trading_day_job_is_not_due_on_a_holiday(home, tmp_path):
+    control.save(home, "close", {"run": ["x"], "cwd": str(tmp_path), "on": "session", "at": "18:00", "calendar": "XNYS"}, "user")
+    now = at("2026-12-30T12:00")
+    assert {r["name"]: r for r in report.day(home, "2027-01-01", now)["jobs"]}["close"]["reason"] == "not a day for it"   # New Year
+    assert {r["name"]: r for r in report.day(home, "2026-12-31", now)["jobs"]}["close"]["status"] == "planned"

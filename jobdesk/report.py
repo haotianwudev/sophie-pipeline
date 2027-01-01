@@ -104,14 +104,74 @@ def records(store: Store) -> dict[str, dict]:
     return {name: {"done": r["done"], "of": r["of"], "usual": span(median(r["times"])) if r["times"] else ""} for name, r in found.items()}
 
 
-def grid(home: Path, days: int = 14) -> dict:
-    """{"days": the newest as-of days, oldest first, "cells": {job: {day: {"status", "late", "tries"}}}}: every job's result for every day."""
+def grid(home: Path, days: int = 14, ahead: int = 7, now: datetime | None = None) -> dict:
+    """{"days": the newest as-of days, oldest first, then the days the schedule has next; "planned": those coming days;
+    "cells": {job: {day: {"status", "late", "tries", "run"}}}}: every job's result for every day (`run`: its newest attempt,
+    whose log the dashboard opens), and "planned" with the time where the schedule has it due and it has not come yet."""
     store = Store(home)
     shown = [r["asof"] for r in store.read("SELECT DISTINCT asof FROM due ORDER BY asof DESC LIMIT ?", (days,))][::-1]
     cells: dict[str, dict] = {}
-    for d in store.read("SELECT job, asof, status, late, attempts FROM due WHERE asof >= ? ORDER BY id", (shown[0],)) if shown else []:
-        cells.setdefault(d["job"], {})[d["asof"]] = {"status": d["status"], "late": bool(d["late"]), "tries": d["attempts"]}   # the newest row wins
-    return {"days": shown, "cells": cells}
+    rows = store.read("SELECT due.job, due.asof, due.status, due.late, due.attempts, (SELECT max(id) FROM runs WHERE runs.due = due.id) AS run "
+                      "FROM due WHERE asof >= ? ORDER BY due.id", (shown[0],)) if shown else []
+    for d in rows:
+        cells.setdefault(d["job"], {})[d["asof"]] = {"status": d["status"], "late": bool(d["late"]), "tries": d["attempts"], "run": d["run"]}   # the newest row wins
+    planned = []
+    for u in upcoming(home, now, ahead, limit=200):
+        for name in (u["name"], *u["then"]):
+            if u["day"] not in cells.get(name, {}):
+                cells.setdefault(name, {})[u["day"]] = {"status": "planned", "at": u["at"], "after": name != u["name"]}
+        if u["day"] not in shown and u["day"] not in planned:
+            planned.append(u["day"])
+    return {"days": shown + sorted(planned), "planned": sorted(planned), "cells": cells}
+
+
+def day(home: Path, asof: str, now: datetime | None = None) -> dict:
+    """Every job on one as-of day: what happened (its newest row that day, and its newest attempt), or whether its schedule
+    has it due that day at all (followers as the job they follow). {"day", "jobs": [{"name", "depth", "status", "tries", "run",
+    "reason", "due", "late"}]}"""
+    from datetime import date as _date
+
+    now = now or datetime.now(timezone.utc)
+    want = _date.fromisoformat(asof)
+    b = board(home, now)
+    jobs = {j.name: j for j in spec.load(home).values()} if not b["error"] else {}
+    store = Store(home)
+    rows = {d["job"]: d for d in store.read("SELECT due.*, (SELECT max(id) FROM runs WHERE runs.due = due.id) AS run FROM due WHERE asof = ? ORDER BY id", (asof,))}
+    when: dict[str, str] = {}
+
+    def due_on(job) -> str:
+        if job.name in when:
+            return when[job.name]
+        said = "not a day for it"
+        if job.scheduled:
+            start = datetime.combine(want - timedelta(days=10), datetime.min.time(), timezone.utc)
+            for moment, d in islice(calendars.fires(job, start), 400):
+                if d == want:
+                    said = f"due {moment.astimezone():%Y-%m-%d %H:%M}"
+                    break
+                if d > want:
+                    break
+        elif job.after and job.after[0] in jobs:
+            up = due_on(jobs[job.after[0]])
+            said = f"after {job.after[0]}" if up.startswith("due") else up
+        else:
+            said = "only when asked"
+        when[job.name] = said
+        return said
+
+    out = []
+    for r in b["jobs"]:
+        d = rows.get(r["name"])
+        job = jobs.get(r["name"])
+        base = {"name": r["name"], "depth": r["depth"], "about": r["about"]}
+        if d:
+            out.append({**base, "status": d["status"], "tries": d["attempts"], "run": d["run"], "reason": d["reason"], "late": bool(d["late"]),
+                        "due": clock(d["fire"]), "ended": clock(d["ended"]), "how": d["how"]})
+        else:
+            said = due_on(job) if job else ""
+            out.append({**base, "status": "planned" if want >= now.date() and said.startswith(("due", "after")) else "none",
+                        "tries": 0, "run": None, "reason": said, "late": False, "due": "", "ended": "", "how": ""})
+    return {"day": asof, "jobs": out}
 
 
 def upcoming(home: Path, now: datetime | None = None, days: int = 7, limit: int = 12) -> list[dict]:
@@ -187,7 +247,8 @@ def history(home: Path, name: str, limit: int = HISTORY) -> list[dict]:
     rows = store.read("SELECT * FROM due WHERE job = ? ORDER BY id DESC LIMIT ?", (name, limit))
     runs = {r["due"]: r for r in store.read("SELECT * FROM runs WHERE id IN (SELECT max(id) FROM runs WHERE job = ? GROUP BY due)", (name,))}
     return [{"asof": d["asof"], "due": clock(d["fire"]), "how": d["how"], "status": d["status"], "late": bool(d["late"]), "tries": d["attempts"],
-             "ended": clock(d["ended"]), "took": took(runs.get(d["id"])), "seconds": seconds_of(runs.get(d["id"])), "reason": d["reason"]} for d in rows]
+             "ended": clock(d["ended"]), "took": took(runs.get(d["id"])), "seconds": seconds_of(runs.get(d["id"])), "reason": d["reason"],
+             "run": (runs.get(d["id"]) or {}).get("id")} for d in rows]
 
 
 def events(home: Path, name: str = "", limit: int = 50) -> list[dict]:
