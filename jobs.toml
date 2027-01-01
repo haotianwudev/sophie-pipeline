@@ -9,7 +9,7 @@
 #   overwrites what a real run replaces, said in the approval SOPHIE asks for (and checked: she must repeat it)
 #   status     a status file in the Dataset.status shape (ok, summary, synced_at), when the job writes one
 #   log        where its scheduled run logs
-#   task       the Windows scheduled task that runs it (the user's; SOPHIE never changes it)
+#   desk       the job on SOPHIE's job desk that runs it on a schedule (sophie jobs; the Windows tasks were moved there 2027-01-01)
 #   takes      how long a real run takes, roughly
 #   timeout    seconds before a run is stopped (default 3600)
 
@@ -21,7 +21,7 @@ writes = "local"
 overwrites = "the local SPX chain archive data/spx_chain_unified (new or changed days only, MD5-verified, atomic)"
 status = "data/spx_chain_sync/sync_status.json"
 log = "data/spx_chain_sync/scheduler.log"
-task = "sophie-spx-chain-sync"
+desk = "spx-chain-sync"
 takes = "30 s"
 timeout = 900
 
@@ -31,7 +31,7 @@ run = ["src/run_uploads_tickers_free.py"]
 writes = "postgres"
 overwrites = "Postgres tables company_facts, prices, company_news, financial_metrics, insider_trades, line_items, the analysis tables, investment_clock_data, quant_trending_items"
 log = "scheduler.log"
-task = "sophie-pipeline-upload"
+desk = "weekly-upload"
 takes = "40 min"
 timeout = 7200
 
@@ -108,7 +108,7 @@ writes = "local"
 overwrites = "cn_flows/fx.parquet, cn_sectors and cn_investors (the old files are kept in cn_superseded)"
 status = "data/china_data/china-market.json"
 log = "data/china_data/weekly.log"
-task = "sophie-china-weekly"
+desk = "china-weekly"
 takes = "2 min"
 
 [jobs.china-hk]
@@ -119,7 +119,7 @@ writes = "local"
 overwrites = "nothing: only adds missing files to cn_flows"
 status = "data/china_data/china-hk.json"
 log = "data/china_data/weekly.log"
-task = "sophie-china-weekly"
+desk = "china-weekly"
 takes = "10 min the first time"
 
 [jobs.china-flows]
@@ -130,7 +130,7 @@ writes = "local"
 overwrites = "nothing: only adds missing files to cn_flows"
 status = "data/china_data/china-flows.json"
 log = "data/china_data/weekly.log"
-task = "sophie-china-weekly"
+desk = "china-weekly"
 takes = "1 min; an hour the first time"
 timeout = 14400
 
@@ -142,7 +142,7 @@ writes = "local"
 overwrites = "the audit, filled and dividend files in cn_statements and cn_flows (the old files are kept in cn_superseded)"
 status = "data/china_data/china-reports.json"
 log = "data/china_data/weekly.log"
-task = "sophie-china-weekly"
+desk = "china-weekly"
 takes = "15 min; hours the first time"
 timeout = 28800
 
@@ -153,5 +153,5 @@ dry_run = ["china-data/run.py", "china-fresh", "--dry-run"]
 writes = "local"
 overwrites = "the fresh copy cn_paper (prices, Hong Kong prices, rates, sectors); the research data stay as they are"
 status = "data/china_data/china-fresh.json"
-task = "sophie-china-month-end"   # the user's month-end task: china-fresh and the book values, then their own month-end record
+desk = "china-month-end"   # the user's month-end job: china-fresh and the book values, then the paper records
 takes = "15 min"

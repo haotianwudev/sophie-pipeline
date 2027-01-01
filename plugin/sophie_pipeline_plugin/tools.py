@@ -14,30 +14,32 @@ AGENTS = ("sophie-core", "option-strategist", "quant")
 
 def next_for(s: dict) -> str:
     """What to do about one job's state (shared by pipeline_status and the /pipeline card)."""
-    st, task = s.get("status") or {}, s.get("task") or {}
+    st, sched = s.get("status") or {}, s.get("schedule") or {}
     if s.get("running"):
         return f"wait: {s['job']} is running; check again with pipeline_status or read pipeline_logs('{s['job']}')."
-    if st.get("ok") is False or str(task.get("last_result", "0")) not in ("0", "", "?"):
+    if st.get("ok") is False or sched.get("status") in ("failed", "missed"):
         return (f"read pipeline_logs('{s['job']}')" + (f", then pipeline_dry_run('{s['job']}')" if s["dry_run"] else "")
                 + "; tell the user what failed before any real run.")
     return ""
 
 
-def make_tools(root, runner=subprocess.run, popen=subprocess.Popen, ask_runner=subprocess.run,
+def make_tools(root, desk=jobs.read_desk, popen=subprocess.Popen, ask_runner=subprocess.run,
                as_of: str | None = None) -> list:
     """as_of: SOPHIE's point-in-time date; pipeline_ask then always asks as of it, whatever the model passes."""
     from langchain_core.tools import tool
 
     def one(name):
-        return jobs.state(root, jobs.get(root, name), runner)
+        return jobs.state(root, jobs.get(root, name), desk)
 
     @tool
     def pipeline_status(job: str = "") -> str:
         """The data pipeline's jobs (sophie-pipeline): for each one what it writes, its status file (how current its
-        data is), its scheduled task (last run, result, next run), SOPHIE's last run of it and whether it is running.
+        data is), the job on SOPHIE's job desk that runs it on a schedule (last result, next run), SOPHIE's last run of it
+        and whether it is running.
         job: one job's name (then also what a real run replaces), or empty for all. Read-only."""
         try:
-            states = [one(job)] if job else [jobs.state(root, j, runner) for j in jobs.load(root).values()]
+            rows = desk() if callable(desk) else desk  # the desk read once for all jobs
+            states = [one(job)] if job else [jobs.state(root, j, rows) for j in jobs.load(root).values()]
         except jobs.JobError as exc:
             return f"Error: {exc}"
         lines = [f"{jobs.format_state(s)}\n  {s['about']}" + (f"\n  a real run replaces: {s['overwrites']}" if job else "") for s in states]
@@ -74,7 +76,7 @@ def make_tools(root, runner=subprocess.run, popen=subprocess.Popen, ask_runner=s
         A `postgres` job changes what the Sophie website and app read: start one only when the user asked for
         that run. Refused for Cloud Run jobs and while the job is running."""
         try:
-            r = jobs.start(root, job, overwrites, popen=popen, runner=runner)
+            r = jobs.start(root, job, overwrites, popen=popen, desk=desk)
         except jobs.JobError as exc:
             return f"Error: {exc}"
         return (f"Started {job} in the background (about {r['takes'] or '?'}); its output goes to {r['log']}.\n"

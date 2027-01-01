@@ -14,7 +14,8 @@ free China A-share and Hong Kong files for research (the china-* jobs, under SOP
 - To check a job without writing anything: `pipeline_dry_run`. A real run is `pipeline_run` (the user approves it).
   Start a `postgres` job only when the user asked for that run, even in auto mode.
 - For a question about Sophie's data (the DB, chains, stored results) from here: `pipeline_ask`.
-- The scheduled tasks belong to the user: never create, change or delete them; say what to change instead."""
+- Schedules live on SOPHIE's job desk (jobs_view, job_save, job_action), not here: a job that runs on a schedule names its
+  desk job, and pipeline_status shows that job's last result and next run."""
 
 
 def _command(root):
@@ -22,13 +23,14 @@ def _command(root):
 
     def rows(arg):
         out = []
+        desk = jobs.read_desk()
         for j in jobs.load(root).values():
             if arg and arg.lower() not in f"{j.name} {j.about} {j.writes}".lower():
                 continue
-            s = jobs.state(root, j)
+            s = jobs.state(root, j, desk)
             st = s["status"] or {}
             flag = "running" if s["running"] else ("OK" if st.get("ok") else "ATTENTION" if st.get("ok") is False else "·")
-            last = (s["task"] or {}).get("last_run", "") or ((s["last_sophie_run"] or {}).get("ended", ""))
+            last = (s["schedule"] or {}).get("ended", "") or ((s["last_sophie_run"] or {}).get("ended", ""))
             out.append((j.name, f"{j.name} · {j.writes} · {flag} · last {last or '—'}"))
         return out
 

@@ -27,5 +27,5 @@ def test_every_job_loads_and_its_dry_run_is_real():
             assert j.dry_run[0] == j.run[0] and "--dry-run" in (ROOT / j.run[0]).read_text(encoding="utf-8"), j.name
         if j.status:
             assert j.writes == "local" or j.status, j.name
-    assert js["weekly-upload"].writes == "postgres" and js["weekly-upload"].task == "sophie-pipeline-upload"
+    assert js["weekly-upload"].writes == "postgres" and js["weekly-upload"].desk == "weekly-upload"
     assert js["spx-snapshot"].writes == "cloud"
