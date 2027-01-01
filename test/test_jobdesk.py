@@ -351,7 +351,8 @@ def test_the_service_api_shows_the_board_one_run_and_takes_actions(home, tmp_pat
     code, said = server.api(home, "POST", "/api/jobs/action", {}, {"name": "prices", "action": "run", "day": "2026-12-30", "who": "dashboard"}, st)
     assert code == 200 and "Then, each after the jobs it waits for: signals." in said["said"]
     assert report.events(home)[0]["who"] == "dashboard"
-    assert server.api(home, "POST", "/api/jobs/action", {}, {"name": "prices", "action": "remove"}, st)[0] == 400   # not from the dashboard
+    assert server.api(home, "POST", "/api/jobs/action", {}, {"name": "prices", "action": "remove"}, st)[0] == 400   # signals waits for it
+    assert server.api(home, "POST", "/api/jobs/action", {}, {"name": "prices", "action": "delete"}, st)[0] == 400
     assert server.api(home, "POST", "/api/jobs/action", {}, {"name": "ghost", "action": "run"}, st)[0] == 400
     with Store(home).open() as db:   # a run with its log in the cache folder's jobs/runs
         due = db.execute("SELECT id FROM due WHERE job = 'prices'").fetchone()["id"]
@@ -362,6 +363,19 @@ def test_the_service_api_shows_the_board_one_run_and_takes_actions(home, tmp_pat
     assert code == 200 and one["log"].endswith("line 2") and one["asof"] == "2026-12-30" and one["command"] == "x 2026-12-30"
     assert server.api(home, "GET", "/api/jobs/run", {"id": ["999"]}, None, st)[0] == 404
     assert server.api(home, "GET", "/api/health", {}, None, st)[1]["desk"] is True
+    t = server.api(home, "GET", "/api/jobs/text", {"what": ["board"]}, None, st)[1]
+    assert t["names"] == ["prices", "signals"] and "prices" in t["text"] and "job desk is not running" in t["desk_line"]
+    assert server.api(home, "GET", "/api/jobs/text", {"what": ["card"], "name": ["prices"]}, None, st)[1]["text"].startswith("**prices**")
+    saved = server.api(home, "POST", "/api/jobs/save", {}, {"name": "prices", "values": {"retries": 2, "due_by": "19:00"}, "who": "SOPHIE"}, st)[1]
+    assert saved["said"].startswith("prices is changed: daily 18:00 UTC.") and spec.load(home)["prices"].due_by == "19:00"
+    server.api(home, "POST", "/api/jobs/save", {}, {"name": "prices", "values": {}, "clear": ["due_by"]}, st)
+    assert spec.load(home)["prices"].due_by == "" and spec.load(home)["prices"].retries == 2
+    assert server.api(home, "POST", "/api/jobs/save", {}, {"name": "bad", "values": {"run": ["x"], "cwd": "rel"}}, st)[0] == 400
+    with Store(home).open() as db:
+        db.execute("INSERT INTO events (at, job, kind, who, text) VALUES ('2026-12-30T19:00:00+00:00', 'prices', 'alert', 'desk', 'FAILED prices')")
+    a = server.api(home, "GET", "/api/jobs/alerts", {"after": ["0"]}, None, st)[1]
+    assert [x["text"] for x in a["alerts"]] == ["FAILED prices"] and a["last"] >= a["alerts"][0]["id"]
+    assert server.api(home, "GET", "/api/jobs/alerts", {"after": [str(a["last"])]}, None, st)[1]["alerts"] == []
 
 
 def test_the_service_over_http_refuses_other_hosts_and_origins(home, tmp_path):

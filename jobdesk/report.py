@@ -172,7 +172,8 @@ def headline(rows: list[dict]) -> str:
 def desk_line(b: dict) -> str:
     if b["error"]:
         return f"jobs.json cannot be used: {b['error']}"
-    return "" if b["desk"] else "Nothing starts now: no SOPHIE runs the desk (open a SOPHIE window, or run `sophie jobs start`)."
+    return "" if b["desk"] else ("Nothing starts now: the job desk is not running (the Windows task \"SOPHIE job desk\" starts it at logon; "
+                                 "by hand: `python -m jobdesk serve` in sophie-pipeline).")
 
 
 def board_text(home: Path) -> str:

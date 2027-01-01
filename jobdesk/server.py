@@ -7,7 +7,10 @@
       GET  /api/jobs/one?name=N             a job's runs, events and newest log
       GET  /api/jobs/run?id=R               one run: its command, times, result and log (the cache folder's jobs/runs/R.log)
       GET  /api/jobs/trouble                failed, late and running jobs (cheap: for a status bar)
-      POST /api/jobs/action {"name", "action", "day", "who"}   run (with the chain after it), stop, hold, release
+      GET  /api/jobs/text?what=board|card|log|events[&name=N&lines=L]   the same as text, for SOPHIE's tools and /jobs
+      GET  /api/jobs/alerts?after=ID        alerts recorded after event ID, and the newest event's id
+      POST /api/jobs/action {"name", "action", "day", "who"}   run (with the chain after it), stop, hold, release, remove
+      POST /api/jobs/save {"name", "values", "clear", "who"}    add a job or change some of its fields
   Loopback only, a Host check against DNS rebinding, and POST only as JSON from this origin (or no browser at all).
 - Restarts itself when its code changes (this folder's .py files): the desk's record survives a restart and runs under way
   are their own processes, so nothing is lost or run twice. Its own output goes to the cache folder's jobs/desk.log.
@@ -33,7 +36,7 @@ from jobdesk.store import Store
 PORT = int(os.environ.get("SOPHIE_DESK_PORT") or 8765)
 CODE = Path(__file__).resolve().parent
 LOOK = 5        # seconds between looks at the code and at the desk's lock
-ACTIONS = ("run", "stop", "hold", "release")   # remove and save stay with SOPHIE's tools and the command line
+ACTIONS = ("run", "stop", "hold", "release", "remove")
 
 
 def code_stamp() -> dict[str, float]:
@@ -49,6 +52,36 @@ def run_detail(home: Path, run: int, lines: int = 400) -> dict:
     f = store.file(run, "log")
     text = f.read_text(encoding="utf-8", errors="replace") if f.is_file() else "(no log: older than the kept logs, or not written yet)"
     return {**r, "command": " ".join(json.loads(r["command"])), "log": "\n".join(text.splitlines()[-lines:]), "log_file": str(f)}
+
+
+def text(home: Path, what: str, name: str = "", lines: int = 40) -> dict:
+    """The board, a job's card, its log or the events as text (report.py's own words), and the board's parts for a list."""
+    if what == "card":
+        return {"text": report.card(home, name)}
+    if what == "log":
+        return {"text": report.log(home, name, lines)}
+    if what == "events":
+        found = report.events(home, name, lines)
+        return {"text": "\n".join(f"{e['at']}  {e['job']}  {e['kind']}  {e['text']}  ({e['who']})" for e in found) or "nothing recorded yet"}
+    b = report.board(home)
+    return {"text": report.board_text(home), "desk_line": report.desk_line(b), "error": b["error"], "headline": report.headline(b["jobs"]),
+            "lines": report.lines(b["jobs"]), "names": [r["name"] for r in b["jobs"]], "desk": b["desk"]}
+
+
+def save(home: Path, name: str, values: dict, clear: list, who: str) -> dict:
+    """Add or change a job; clear: fields back to their default. What it says names the next run."""
+    from jobdesk import spec
+
+    blank = spec.Job(name=name)
+    for f in clear:
+        if not hasattr(blank, f) or f in ("name", "hold"):
+            raise JobError(f"clear: no field {f!r}")
+        values[f] = getattr(blank, f)
+    job, new = control.save(home, name, values, who)
+    b = report.board(home)
+    row = next((r for r in b["jobs"] if r["name"] == name), {})
+    said = f"{name} is {'scheduled' if new else 'changed'}: {job.when()}." + (f" Next: {row['next']}, for {row['next_day']}." if row.get("next") else "")
+    return {"said": said, "new": new, "desk_line": report.desk_line(b)}
 
 
 def api(home: Path, method: str, route: str, qs: dict, body: dict | None, state: dict) -> tuple[int, object]:
@@ -69,7 +102,21 @@ def api(home: Path, method: str, route: str, qs: dict, body: dict | None, state:
                 return 404, {"error": f"no run {one('id')}"}
         if route == "/api/jobs/trouble":
             return 200, report.trouble(home)
+        if route == "/api/jobs/text":
+            return 200, text(home, one("what"), one("name"), int(one("lines") or 0) or 40)
+        if route == "/api/jobs/alerts":
+            after = int(one("after") or 0)
+            store = Store(home)
+            rows = store.read("SELECT id, at, job, text FROM events WHERE kind = 'alert' AND id > ? ORDER BY id", (after,))
+            last = store.read("SELECT max(id) AS m FROM events")[0]["m"] or 0
+            return 200, {"alerts": [dict(r) for r in rows], "last": last}
         return 404, {"error": "unknown route"}
+    if method == "POST" and route == "/api/jobs/save":
+        body = body or {}
+        try:
+            return 200, save(home, str(body.get("name") or ""), dict(body.get("values") or {}), list(body.get("clear") or []), str(body.get("who") or "SOPHIE")[:60])
+        except (JobError, TypeError, ValueError, OSError) as exc:
+            return 400, {"error": str(exc)}
     if method == "POST" and route == "/api/jobs/action":
         body = body or {}
         name, action, day, who = str(body.get("name") or ""), str(body.get("action") or ""), str(body.get("day") or ""), str(body.get("who") or "dashboard")
