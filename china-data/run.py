@@ -5,6 +5,8 @@
     uv run python china-data/run.py china-flows                  # the whole job
     uv run python china-data/run.py china-reports --step audit   # one step of it
     uv run python china-data/run.py china-fresh --values 2026-12-31   # that day's book values, within 5 days, saved once
+    uv run python china-data/run.py china-fresh --through 2026-12-31  # the fresh data, and exit 1 until the prices reach that day
+    uv run python china-data/run.py china-tushare --step daily-basic --newest 30   # only the newest 30 missing days
 
 Exit code 0 when every step finished, 1 when one stopped. The logic is src/tools/china_data.py; docs/china-data.md
 says what each job holds.
@@ -27,20 +29,28 @@ def main(argv=None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="say what a run would do, write nothing")
     ap.add_argument("--step", default="", help="only this step of the job")
     ap.add_argument("--values", default="", metavar="DATE", help="china-fresh only: save the book values of DATE")
+    ap.add_argument("--through", default="", metavar="DATE", help="china-fresh only: not done until the prices reach DATE")
+    ap.add_argument("--newest", type=int, default=0, metavar="N", help="Tushare day steps: only the newest N missing days (CN_TUSHARE_DAYS)")
     a = ap.parse_args(argv)
     if a.list or not a.job:
         for job, steps in cd.JOBS.items():
             print(f"{job}: {', '.join(s.name for s in steps)}")
         return 0
     steps, name = cd.JOBS[a.job], a.job
-    if a.values and a.job != "china-fresh":
-        ap.error("--values belongs to china-fresh")
+    if (a.values or a.through) and a.job != "china-fresh":
+        ap.error("--values and --through belong to china-fresh")
     if a.values:
         steps, name = [cd.Step("values", lambda: cd.fresh_values(a.values), "cn_paper/values", False)], "china-fresh-values"
+    elif a.through:
+        steps = [*steps, cd.Step("through", lambda: cd.fresh_through(a.through), "cn_paper", False)]
     elif a.step:
         steps, name = [s for s in steps if s.name == a.step], f"{a.job}-{a.step}"
         if not steps:
             ap.error(f"{a.job} has the steps {', '.join(s.name for s in cd.JOBS[a.job])}")
+    if a.newest > 0:
+        import os
+
+        os.environ["CN_TUSHARE_DAYS"] = str(a.newest)
     if a.dry_run:
         print(cd.plan(a.job))
         return 0

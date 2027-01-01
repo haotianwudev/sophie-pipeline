@@ -664,6 +664,16 @@ def fresh_prices() -> str:
     return f"prices to {m['target_trade_date']}"
 
 
+def fresh_through(day: str) -> str:
+    """Stop unless the fresh prices (cn_paper) reach `day` (YYYY-MM-DD): a month-end run for that day is not done before
+    its prices are out, so a scheduler tries again instead of calling it finished."""
+    f = DATA / "cn_paper" / "release.json"
+    to = json.loads(f.read_text(encoding="utf-8"))["target_trade_date"] if f.exists() else ""
+    if to < day:
+        raise Stop(f"the price release covers only {to or 'nothing yet'}, not {day}: run again later")
+    return f"prices reach {day} (release to {to})"
+
+
 def fresh_hk() -> str:
     """Hong Kong prices of every pair again; a file younger than 8 hours is kept."""
     folder, pairs = DATA / "cn_paper" / "h_price", pd.read_parquet(_need(DATA / "cn_flows" / "ah_match.parquet", "china-hk")).dropna()

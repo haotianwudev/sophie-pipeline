@@ -426,3 +426,13 @@ def test_reference_tables_are_replaced_only_when_whole(monkeypatch):
     monkeypatch.setattr(cd, "ts", lambda *a, **k: pd.DataFrame({"trade_date": ["20261231"] * 3}))
     with pytest.raises(cd.Stop, match="nothing replaced"):
         cd.tushare_reference(pd.Timestamp("2026-12-31"))
+
+
+def test_fresh_through_waits_for_the_day(monkeypatch):
+    with pytest.raises(cd.Stop, match="nothing yet"):
+        cd.fresh_through("2026-12-31")
+    (cd.DATA / "cn_paper").mkdir(parents=True)
+    (cd.DATA / "cn_paper" / "release.json").write_text('{"target_trade_date": "2026-12-30"}', encoding="utf-8")
+    with pytest.raises(cd.Stop, match="covers only 2026-12-30, not 2026-12-31"):
+        cd.fresh_through("2026-12-31")
+    assert "reach 2026-12-30" in cd.fresh_through("2026-12-30")
