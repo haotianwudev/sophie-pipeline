@@ -79,7 +79,7 @@ takes = "1 min incremental; ~2 hr per full 10-yr step backfill (20 req/min)"
 timeout = 28800
 
 [jobs.china-tushare-factors]
-about = "China 15k-pt specialty & quarterly Tushare datasets: VIP financials (income/balance/cashflow/fina_indicator/forecast), broker earnings forecasts (report_rc), lock-up expiries (share_float), convertible bonds (cb_basic/cb_daily), dragon-tiger (top_list)"
+about = "China 15k-pt specialty & quarterly Tushare datasets: VIP financials (income/balance/cashflow/fina_indicator/forecast), broker earnings forecasts (report_rc), lock-up expiries (share_float), convertible bonds (cb_basic/cb_daily), dragon-tiger (top_list), and Tushare's pre-built chart signals (stk_factor_pro back-adjusted columns, cyq_perf cost distribution, stk_nineturn TD nine-count)"
 run = ["china-data/run.py", "china-tushare-factors"]
 dry_run = ["china-data/run.py", "china-tushare-factors", "--dry-run"]
 writes = "local"

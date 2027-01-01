@@ -19,6 +19,7 @@ A factor is known at the close of the month end; the paper rule buys at the next
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -39,7 +40,13 @@ FAMILIES = {  # set version 1 (zoo.py FINAL)
 }
 FACTORS = [f for v in FAMILIES.values() for f in v]
 FIN_SECTORS = ("银行", "非银金融")  # banks, brokers and insurers: no gross margin, cash or debt factors, as the zoo
-START = "2005-01-01"
+# The first month end the table reports. CN_FACTORS_START=YYYY-MM-DD narrows it: the Tushare folders hold daily_basic
+# (the value, turnover and size factors) only from 2015-01-05, so a later start reports those factors full instead of
+# empty for the years the files do not cover.
+START = os.environ.get("CN_FACTORS_START", "2005-01-01")
+# The day files are read from two years earlier, so the longest rolling window (250 days: beta, momentum, turnover) is
+# warm by the first month end reported.
+READ_FROM = f"{int(START[:4]) - 2}{START[4:]}"
 
 
 def ts_dir() -> Path:
@@ -52,9 +59,9 @@ def out_dir() -> Path:
 
 # ---- inputs ---------------------------------------------------------------------------------------------------------
 
-def daily(folder: str, cols: list[str], codes: list[str] | None = None, start: str = START) -> dict[str, pd.DataFrame]:
+def daily(folder: str, cols: list[str], codes: list[str] | None = None, start: str | None = None) -> dict[str, pd.DataFrame]:
     """One wide table (trading days x ts_code) per column, from the day files of cn_tushare/<folder>."""
-    files = sorted(p for p in (ts_dir() / folder).glob("*.parquet") if p.stem >= start.replace("-", ""))
+    files = sorted(p for p in (ts_dir() / folder).glob("*.parquet") if p.stem >= (start or READ_FROM).replace("-", ""))
     if not files:
         raise cd.Stop(f"no day files in cn_tushare/{folder}: run china-tushare first")
     parts = []

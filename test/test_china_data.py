@@ -411,6 +411,44 @@ def test_ts_all_follows_a_page_cut_at_a_round_count(monkeypatch):
     assert len(cd.ts_all("moneyflow", trade_date="20170619")) == 3000 and asked == [0, 3000]
 
 
+def test_prebuilt_signal_steps_ask_only_for_their_own_columns_and_days(monkeypatch):
+    """stk_factor_pro is asked for the back-adjusted columns only, and cyq_perf never asks for days before it starts."""
+    calls = []
+
+    def fake_ts(api_name, fields="", pause=cd.XUNXIAOTONG_PAUSE, timeout=60, **params):
+        calls.append((api_name, fields, params.get("trade_date"), params.get("offset", 0)))
+        dt = params.get("trade_date") or "20261230"
+        off = params.get("offset", 0)
+        rows = max(0, 500 - off)  # under 1,000 rows: ts_all asks no second page for these
+        cols = {"ts_code": [f"{i:06d}.SH" for i in range(off, off + rows)], "trade_date": [dt] * rows}
+        if api_name == "stk_factor_pro":
+            cols["close_hfq"] = [10.0] * rows
+        return pd.DataFrame(cols)
+
+    monkeypatch.setattr(cd, "ts", fake_ts)
+    monkeypatch.setattr(cd, "_ts_trade_dates", lambda *a, **k: ["20171229", "20180102", "20261230"])
+
+    msg = cd.tushare_cyq_perf()
+    asked_days = [c[2] for c in calls if c[0] == "cyq_perf"]
+    assert asked_days == ["20180102", "20261230"]  # 2017-12-29 is before cyq_perf starts: never asked
+    assert "2 new days of 2 missing" in msg and (cd.DATA / "cn_tushare" / "cyq_perf" / "20180102.parquet").exists()
+
+    calls.clear()
+    msg = cd.tushare_stk_factor_pro()
+    fields = [c[1] for c in calls if c[0] == "stk_factor_pro"][0]
+    assert "close_hfq" in fields and "_bfq" not in fields and "_qfq" not in fields
+    assert len(fields.split(",")) == 84 and "ts_code" in fields.split(",")[0]
+    assert "3 new days of 3 missing" in msg
+
+    calls.clear()
+    msg = cd.tushare_stk_nineturn()
+    assert "3 new days of 3 missing" in msg and (cd.DATA / "cn_tushare" / "stk_nineturn" / "20261230.parquet").exists()
+
+    # resumable: nothing is asked twice
+    calls.clear()
+    assert "0 new days of 0 missing" in cd.tushare_stk_nineturn() and calls == []
+
+
 def test_reference_tables_are_replaced_only_when_whole(monkeypatch):
     asked = []
 

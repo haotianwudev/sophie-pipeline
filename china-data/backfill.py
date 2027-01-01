@@ -47,6 +47,12 @@ PLAN = [
     ("china-tushare-factors", "share-float", {}, 500, 1),
     ("china-tushare-factors", "cb-market", {}, 500, 1),
     ("china-tushare-factors", "top-list", {}, 500, 1),
+    # Tushare's pre-built chart signals, the cheapest and most new first: cyq_perf is 3.9 s a day and only from
+    # 2018-01-02 (2.4 h in all), stk_nineturn 5.2 s a day (7.7 h), and stk_factor_pro ~40 s a day because the relay
+    # builds all 261 columns per answer (15 days a chunk is ~10 min under the lock; ~59 h for 5,343 days).
+    ("china-tushare-factors", "cyq-perf", {}, 500, 1),
+    ("china-tushare-factors", "stk-nineturn", {}, 500, 1),
+    ("china-tushare-factors", "stk-factor-pro", {}, 15, 10),
 ]
 
 
@@ -131,13 +137,18 @@ def finished(summary: str, days: int) -> bool:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--only", default="", metavar="STEPS",
+                    help="comma-separated step names: run just those (e.g. stk-factor-pro,cyq-perf,stk-nineturn)")
     a = ap.parse_args(argv)
+    plan = [p for p in PLAN if not a.only or p[1] in a.only.split(",")]
+    if a.only and not plan:
+        ap.error(f"no step of the plan is named {a.only}")
     if a.dry_run:
-        for job, step, env, days, per in PLAN:
+        for job, step, env, days, per in plan:
             print(f"{job} --step {step} {env or ''} {'chunks of ' + str(days) + ' days' if days else 'one run'}")
         return 0
-    say("backfill starts")
-    for job, step, env, days, per in PLAN:
+    say("backfill starts" + (f" (only {a.only})" if a.only else ""))
+    for job, step, env, days, per in plan:
         tries = 0
         while True:
             minutes = (days or 1) * per * SECS_PER_CALL / 60

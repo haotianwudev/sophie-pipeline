@@ -779,12 +779,16 @@ def month_trade_days(dates: list[str], n: int = 2) -> list[str]:
     return [d for i, d in enumerate(dates) if any(0 <= i - k - 1 < i and dates[i - k - 1][:6] != dates[i - k][:6] for k in range(n))]
 
 
-def _tushare_by_date(api_name: str, folder: str, fields: str = "", min_rows: int = 100, only: Callable[[list[str]], list[str]] | None = None) -> str:
+def _tushare_by_date(api_name: str, folder: str, fields: str = "", min_rows: int = 100,
+                     only: Callable[[list[str]], list[str]] | None = None, since: str = "") -> str:
     """Download one Parquet per open trading day under DATA/cn_tushare/<folder>/<YYYYMMDD>.parquet (resumable).
-    `only` picks the days wanted from the calendar (all by default)."""
+    `only` picks the days wanted from the calendar (all by default); `since` (YYYYMMDD) skips the days before a
+    dataset starts, which would otherwise be asked again on every run (they answer with no rows and no file is saved)."""
     out_dir = DATA / "cn_tushare" / folder
     out_dir.mkdir(parents=True, exist_ok=True)
     dates = _ts_trade_dates()
+    if since:
+        dates = [d for d in dates if d >= since]
     if only:
         dates = only(dates)
     todo = [d for d in dates if not (out_dir / f"{d}.parquet").exists()]
@@ -918,6 +922,42 @@ def tushare_top_list() -> str:
     return _tushare_by_date("top_list", "top_list", min_rows=1)
 
 
+# stk_factor_pro's 261 columns: 27 repeat our daily/daily_basic (already on disk), 4 are day counts, and 230 are 78 measures in
+# three price adjustments: the 4 prices and 74 chart indicators. Only one adjustment is kept (hfq, back-adjusted: the series the indicators were computed on
+# and the one a study can use as it stands) plus the four day counts, so a day is 84 columns and ~3.4 MB, not 261 and
+# ~9.8 MB. The relay still builds the whole answer and the call still takes ~40 s (39 against 50 measured), so this
+# saves disk, not relay time.
+STK_FACTOR_PRO_FIELDS = (
+    "ts_code,trade_date,open_hfq,high_hfq,low_hfq,close_hfq,asi_hfq,asit_hfq,atr_hfq,bbi_hfq,"
+    "bias1_hfq,bias2_hfq,bias3_hfq,boll_lower_hfq,boll_mid_hfq,boll_upper_hfq,brar_ar_hfq,brar_br_hfq,"
+    "cci_hfq,cr_hfq,dfma_dif_hfq,dfma_difma_hfq,dmi_adx_hfq,dmi_adxr_hfq,dmi_mdi_hfq,dmi_pdi_hfq,"
+    "dpo_hfq,madpo_hfq,ema_hfq_10,ema_hfq_20,ema_hfq_30,ema_hfq_5,ema_hfq_60,ema_hfq_90,ema_hfq_250,"
+    "emv_hfq,maemv_hfq,expma_12_hfq,expma_50_hfq,kdj_hfq,kdj_d_hfq,kdj_k_hfq,ktn_down_hfq,ktn_mid_hfq,"
+    "ktn_upper_hfq,ma_hfq_10,ma_hfq_20,ma_hfq_30,ma_hfq_5,ma_hfq_60,ma_hfq_90,ma_hfq_250,"
+    "macd_hfq,macd_dea_hfq,macd_dif_hfq,mass_hfq,ma_mass_hfq,mfi_hfq,mtm_hfq,mtmma_hfq,obv_hfq,"
+    "psy_hfq,psyma_hfq,roc_hfq,maroc_hfq,rsi_hfq_6,rsi_hfq_12,rsi_hfq_24,taq_down_hfq,taq_mid_hfq,"
+    "taq_up_hfq,trix_hfq,trma_hfq,vr_hfq,wr_hfq,wr1_hfq,xsii_td1_hfq,xsii_td2_hfq,xsii_td3_hfq,"
+    "xsii_td4_hfq,downdays,updays,lowdays,topdays"
+)
+
+
+def tushare_stk_factor_pro() -> str:
+    """Tushare's pre-built chart indicators, back-adjusted columns only (see STK_FACTOR_PRO_FIELDS). One call a day,
+    ~40 s each, so the whole history is a long job: CN_TUSHARE_DAYS=N takes the newest N missing days."""
+    return _tushare_by_date("stk_factor_pro", "stk_factor_pro", fields=STK_FACTOR_PRO_FIELDS, min_rows=100)
+
+
+def tushare_cyq_perf() -> str:
+    """Cost distribution per stock and day: the 5%-95% cost levels, weight_avg and winner_rate (share of holders in
+    profit). Starts 2018-01-02 (2017-12-29 and five earlier dates answer with no rows), so `since` starts there."""
+    return _tushare_by_date("cyq_perf", "cyq_perf", min_rows=100, since="20180102")
+
+
+def tushare_stk_nineturn() -> str:
+    """TD nine-count signals (up_count, down_count, nine_up_turn, nine_down_turn), daily frequency, by trade_date."""
+    return _tushare_by_date("stk_nineturn", "stk_nineturn", min_rows=100)
+
+
 def factors_zoo_v1() -> str:
     """The factor zoo's set version 1 from the Tushare files (src/tools/china_factors.py); asks no site."""
     from . import china_factors
@@ -953,6 +993,9 @@ JOBS: dict[str, list[Step]] = {
         Step("share-float", tushare_share_float, "cn_tushare/share_float", False),
         Step("cb-market", tushare_cb_market, "cn_tushare/cb_basic.parquet", True),
         Step("top-list", tushare_top_list, "cn_tushare/top_list", False),
+        Step("stk-factor-pro", tushare_stk_factor_pro, "cn_tushare/stk_factor_pro", False),
+        Step("cyq-perf", tushare_cyq_perf, "cn_tushare/cyq_perf", False),
+        Step("stk-nineturn", tushare_stk_nineturn, "cn_tushare/stk_nineturn", False),
     ],
     "china-factors": [
         Step("zoo-v1", factors_zoo_v1, "cn_factors/zoo_v1_ts/values.parquet", True),

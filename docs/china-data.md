@@ -9,8 +9,8 @@ jobs: the `china-*` entries of `jobs.toml`; tests: `test/test_china_data.py`. Fi
 | Job | Holds | Folder | Source | A run |
 |---|---|---|---|---|
 | `china-tushare` *(default)* | listed + delisted stock master, daily valuations/turnover (`daily_basic`), limit-up/down (`stk_limit`), OHLCV + `adj_factor`, order-size `moneyflow`, `margin_detail`, `sw_daily` + `index_dailybasic` | `cn_tushare` | XunXiaoTong (15k-pt Tushare relay, key in `SOPHIE_HOME/.env`) | replaces master, adds missing days |
-| `china-tushare-factors` | quarterly VIP statements (`income/balance/cashflow/fina_indicator/forecast_vip`), broker forecasts (`report_rc`), lock-up expiries (`share_float`), convertible bonds (`cb_basic/cb_daily`), `top_list` | `cn_tushare` | XunXiaoTong (15k-pt Tushare relay) | replaces `cb_basic`, adds missing quarters/days |
-| `china-factors` | the factor zoo's set version 1 from the Tushare files (26 factors, 7 family scores, the equal-weight mix `All`, `member`, `safe`, `st`, `sector`) for CSI 300+500 members at every month end since 2005 | `cn_factors/zoo_v1_ts` (`values.parquet`, `meta.json`) | the files of the two jobs above; asks no site | replaces |
+| `china-tushare-factors` | quarterly VIP statements (`income/balance/cashflow/fina_indicator/forecast_vip`), broker forecasts (`report_rc`), lock-up expiries (`share_float`), convertible bonds (`cb_basic/cb_daily`), `top_list`, Tushare's pre-built chart signals (`stk_factor_pro` back-adjusted columns, `cyq_perf` cost distribution, `stk_nineturn` TD nine-count) | `cn_tushare` | XunXiaoTong (15k-pt Tushare relay) | replaces `cb_basic`, adds missing quarters/days |
+| `china-factors` | the factor zoo's set version 1 from the Tushare files (26 factors, 7 family scores, the equal-weight mix `All`, `member`, `safe`, `st`, `sector`) for CSI 300+500 members at every month end since 2005 (`CN_FACTORS_START` narrows it) | `cn_factors/zoo_v1_ts` (`values.parquet`, `meta.json`) | the files of the two jobs above; asks no site | replaces |
 | `china-market` | yuan rates, Shenwan sectors, controlling owners, margin, northbound flows, new accounts, market P/E | `cn_flows/fx.parquet`, `cn_sectors`, `cn_investors` | akshare | replaces |
 | `china-hk` | companies listed in both markets, their Hong Kong prices and dividends | `cn_flows` | akshare | adds |
 | `china-flows` | shareholder counts, profit warnings, early results, weekly fund shares, state shareholders | `cn_flows` | akshare, Eastmoney | adds |
@@ -44,7 +44,9 @@ seconds, then the step stops: never endless retries. A run killed by hand leaves
 delete it once no China job runs. Settings: `CN_TUSHARE_START=YYYYMMDD` (first day, default 20150101),
 `CN_TUSHARE_DAYS=N` (only the newest N missing days), `CN_TUSHARE_LIMIT_DAYS=trade` (`stk_limit` only for the first
 two trading days after each month end, the days a monthly book trades, about a tenth of the calls; a later run
-without it fills in the rest), `CN_TUSHARE_VIP_START` (quarterly statements).
+without it fills in the rest), `CN_TUSHARE_VIP_START` (quarterly statements). `CN_FACTORS_START=YYYY-MM-DD` (first month
+end `china-factors` reports; default 2005-01-01, but `daily_basic` holds only from 2015-01-05, so a 2005 start leaves
+the value, turnover and size factors empty for ten years and 2015-01-01 reports them in full).
 An answer with a round number of rows (1,000 or more) is followed by the next page (`ts_all`): Tushare stops at its cap
 for one call without saying so (`balancesheet_vip` gave 7,000 of a quarter's 8,651 rows, 2026-12-31).
 
@@ -67,6 +69,43 @@ Tushare. It does not change the frozen paper record, which keeps its own code.
 **What else the relay offers:** `china-data/tushare_probe.py` makes one call to each of 150 Tushare Pro endpoints;
 the answer of 2026-12-31 (127 answer, with their columns) is `docs/tushare_probe_2026-12-31.json`, and the summary is in
 SOPHIE's wiki, `how-it-works/quant-research`, "Everything the relay offers".
+
+**Tushare's pre-built signals** (`stk-factor-pro`, `cyq-perf`, `stk-nineturn` steps of `china-tushare-factors`): these
+are chart indicators, not a factor model — no exposures, no factor returns, no covariance. One call per trading day,
+~5,300 days from 2005, measured on 2026-12-31 through the relay:
+
+| Step | Holds | Per day | History | Full |
+|---|---|---|---|---|
+| `stk-factor-pro` | `stk_factor_pro`, the back-adjusted (`_hfq`) columns only: 74 chart indicators (MACD, KDJ, RSI, Bollinger, CCI, DMI, BIAS, moving averages…) as `close_hfq` etc., plus `downdays/updays/lowdays/topdays` | 84 cols, ~3.4 MB, ~40 s | 2005+ (1,343 stocks on 2005-01-04) | ~32 h, ~9.6 GB (all 261 columns: ~50 s, ~9.8 MB, 53 GB) |
+| `cyq-perf` | cost distribution: `cost_5pct`…`cost_95pct`, `weight_avg`, `winner_rate` (share of holders in profit, **in per cent**: 0–100, not 0–1 — 2026-12-31 median 27.5) | 11 cols, 0.13 MB, 3.9 s | **2018-01-02** (2017-12-29 is empty) | ~2.4 h, 0.28 GB |
+| `stk-nineturn` | TD nine-count: `up_count`, `down_count`, `nine_up_turn`, `nine_down_turn` | 13 cols, 0.19 MB, 5.2 s | 2005+ | ~7.7 h, 1.0 GB |
+
+`stk_factor_pro` is kept as the back-adjusted columns only: the 26 fields it repeats from `daily`/`daily_basic` are
+already on disk, and the other two adjustments (`_bfq`, `_qfq`) are the same indicator on another price scale. The relay
+still builds the whole answer, so the columns saved cut disk ~3x, not the ~40 s a call takes. `cyq_perf` starts in 2018
+(asked with `since="20180102"`, so the earlier days are never requested). **Its cost distribution is an estimate, not holder
+records:** chip distribution ("CYQ") is built from each day's prices and turnover with a decay of older positions; Tushare does
+not publish its own method. So it can be rebuilt from our `daily` and `daily_basic` back to 2005, and Tushare's version is a
+check on ours; `stk_factor_pro` keeps delisted stocks (190 of
+the 347 on 2015-01-05), so it is usable point-in-time.
+
+**Checked on the first downloaded days** (2027-01-01), against our own `daily` and `adj_factor`:
+
+- `close_hfq` is exactly `close × adj_factor` (ratio 1.000000, p99 1.000001) — Tushare's back-adjustment is the same
+  scale as ours, so every `_hfq` indicator can be recomputed from our files. `ma_hfq_5` for 600088.SH matched our own
+  5-day mean to the digit (41.381), and KDJ 41.056 / 29.741 against 41.054 / 29.732 recomputed; MACD differed in the
+  third decimal from my too-short EMA warm-up, not from the data.
+- `stk_factor_pro` has the same 5,580 stocks as our `daily` on 2026-12-31 (no stock on one and not the other). Warm-up
+  gaps on a single day: `ma_hfq_250` empty for 156 of 5,580 stocks (recent listings), `ma_hfq_5` for 2.
+- `cyq_perf` breaks its own bounds rarely: over 3.79 M rows (693 days) `winner_rate` > 100 on **3,167 (0.084 %)** and
+  `weight_avg` outside the 5–95 % cost band on **2,375 (0.063 %)**; the cost levels themselves are always ordered
+  (`cost_5pct ≤ … ≤ cost_95pct`, 0 violations) and `his_low ≤ his_high` always. The over-100 values run **100.01 to
+  100.60** (median 100.06), so clamp them to 100 rather than distrusting the column. `his_high` is below the day's
+  `high` for 14 of 5,580 stocks — it is a 100-day history range, not today's.
+- On 2026-12-31, `stk_nineturn` flags 79 stocks with a nine-up turn (`nine_up_turn` = `"+9"`) and 606 with a nine-down
+  turn (`"-9"`). **These two columns are text, not booleans** (the string `"+9"`/`"-9"` or None), and `freq` is the
+  string `"daily"`; cast before using them as a flag.
+- `cyq_perf` per-day coverage grows with the market: 5,009 stocks on 2022-11-17 rising to 5,580 on 2026-12-31.
 
 ## Scheduled (SOPHIE's job desk, since 2027-01-01)
 
