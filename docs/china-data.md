@@ -35,7 +35,8 @@ uv run --project F:\workspace\sophie-pipeline python F:\workspace\sophie-pipelin
 Each run writes `data/china_data/<job>.json`
 (`ok`, `summary`, `synced_at`).
 
-**XunXiaoTong runs** go at most 18 calls a minute, so a 10-year backfill is about 3 to 4 hours a daily folder. Every
+**XunXiaoTong runs** take the computer's one turn at the relay for each call (`src/tools/relay_guard.py`: other programs and agents,
+quant-wiki's `xunxiaotong_client.py` included, wait for it), so together they go at most 18 calls a minute, so a 10-year backfill is about 3 to 4 hours a daily folder. Every
 day is its own file, so a stopped run picks up where it stopped. All calls share one kept-alive connection (a new TLS
 handshake per call timed out about one call in three, 2026-12-31); connecting may take 15 seconds and an answer 300,
 since the relay queues requests (its own advice). A failed connection is tried again after 5, 15, 30, 60 and 120
