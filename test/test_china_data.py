@@ -31,6 +31,9 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(cd, "ak", no_network)
     monkeypatch.setattr(cd, "_load_xunxiaotong", lambda: ("https://xunxiaotong.cn/data", ""))
     monkeypatch.setattr(cd, "_LAST_TS_CALL", 0.0)
+    from src.tools import relay_guard
+
+    monkeypatch.setattr(relay_guard, "LOCKS", tmp_path / "locks")   # never the real relay lock
     return tmp_path
 
 
@@ -436,3 +439,49 @@ def test_fresh_through_waits_for_the_day(monkeypatch):
     with pytest.raises(cd.Stop, match="covers only 2026-12-30, not 2026-12-31"):
         cd.fresh_through("2026-12-31")
     assert "reach 2026-12-30" in cd.fresh_through("2026-12-30")
+
+
+def test_the_relay_is_one_call_at_a_time_for_every_program(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    import textwrap
+
+    from src.tools import relay_guard
+
+    import threading
+
+    monkeypatch.setattr(cd.time, "sleep", lambda s: threading.Event().wait(s))   # this test waits for real (the fixture's sleep does not)
+    folder = tmp_path / "locks"
+    holder = subprocess.Popen([sys.executable, "-c", textwrap.dedent(f"""
+        import sys, time
+        sys.path.insert(0, {str(REPO)!r})
+        from src.tools.relay_guard import relay_turn
+        with relay_turn(0, folder=__import__("pathlib").Path({str(folder)!r})):
+            print("held", flush=True)
+            time.sleep(1.5)
+        """)], stdout=subprocess.PIPE, text=True)
+    assert holder.stdout.readline().strip() == "held"   # another program has the turn
+    t0 = __import__("time").monotonic()
+    with relay_guard.relay_turn(0, folder=folder):
+        waited = __import__("time").monotonic() - t0
+    holder.wait(10)
+    assert waited > 1.0   # it waited for the other program
+    t0 = __import__("time").monotonic()
+    with relay_guard.relay_turn(1.0, folder=folder):   # the pause counts from anyone's last call
+        assert __import__("time").monotonic() - t0 > 0.8
+    holder = subprocess.Popen([sys.executable, "-c", textwrap.dedent(f"""
+        import sys, time
+        sys.path.insert(0, {str(REPO)!r})
+        from src.tools.relay_guard import relay_turn
+        with relay_turn(0, folder=__import__("pathlib").Path({str(folder)!r})):
+            print("held", flush=True)
+            time.sleep(3)
+        """)], stdout=subprocess.PIPE, text=True)
+    holder.stdout.readline()
+    monkeypatch.setattr(relay_guard, "LOCKS", folder)
+    monkeypatch.setattr(relay_guard, "WAIT", 0.5)
+    monkeypatch.setattr(cd, "_load_xunxiaotong", lambda: ("https://xunxiaotong.cn/data", "tsr-test"))
+    monkeypatch.setattr(cd, "relay_turn", lambda pause: relay_guard.relay_turn(pause, wait=0.5))
+    with pytest.raises(cd.Stop, match="held the XunXiaoTong relay"):
+        cd.ts("daily")
+    holder.wait(10)

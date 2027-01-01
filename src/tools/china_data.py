@@ -38,6 +38,8 @@ from typing import Callable
 
 import pandas as pd
 
+from .relay_guard import RelayBusy, relay_turn
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get("SOPHIE_QUANT_DATA") or "D:/sophie-data")
 STATE = ROOT / "data" / "china_data"
@@ -174,7 +176,8 @@ _LAST_TS_CALL = 0.0
 def ts(api_name: str, fields: str = "", pause: float = XUNXIAOTONG_PAUSE, timeout=XUNXIAOTONG_TIMEOUT, **params) -> pd.DataFrame:
     """Query the XunXiaoTong Tushare-compatible relay (default China A-share data source).
 
-    Respects the 20 req/min standard-card rate limit, honors 429 Retry-After (max 3 retries), retries a dropped
+    One call at a time on this computer and `pause` after anyone's last (relay_guard.relay_turn: other programs and agents
+    wait their turn), so the 20 req/min standard-card limit holds for all; honors 429 Retry-After (max 3 retries), retries a dropped
     connection with the waits of XUNXIAOTONG_NET_WAITS, and stops cleanly on 401/502/503 or Tushare API errors
     without exposing the key.
     """
@@ -184,17 +187,17 @@ def ts(api_name: str, fields: str = "", pause: float = XUNXIAOTONG_PAUSE, timeou
         raise Stop("XUNXIAOTONG_KEY is missing (set it in SOPHIE_HOME/.env)")
     attempt, net = 0, 0
     while True:
-        elapsed = time.monotonic() - _LAST_TS_CALL
-        if _LAST_TS_CALL > 0 and elapsed < pause:
-            time.sleep(pause - elapsed)
-        _LAST_TS_CALL = time.monotonic()
         try:
-            code, hdrs, raw = _relay_post(
-                f"{base_url}/api",
-                {"api_name": api_name, "params": params, "fields": fields},
-                {"Authorization": f"Bearer {key}"},
-                timeout=timeout,
-            )
+            with relay_turn(pause):   # one call at a time on this computer, `pause` after anyone's last (relay_guard.py)
+                _LAST_TS_CALL = time.monotonic()
+                code, hdrs, raw = _relay_post(
+                    f"{base_url}/api",
+                    {"api_name": api_name, "params": params, "fields": fields},
+                    {"Authorization": f"Bearer {key}"},
+                    timeout=timeout,
+                )
+        except RelayBusy as e:
+            raise Stop(str(e)) from None
         except OSError as e:
             if net >= len(XUNXIAOTONG_NET_WAITS):
                 raise Stop(f"XunXiaoTong {api_name} network error {net + 1} times in a row: {type(e).__name__}") from None
