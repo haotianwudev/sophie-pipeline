@@ -48,6 +48,9 @@ dependencies = [
     "deepagents>=0.7.30",
     "sophie-code",
     "akshare==1.20.98",
+    "apscheduler>=3.11,<4",
+    "exchange-calendars>=4.13.5",
+    "tzlocal>=5.4.5",
 ]
 
 # SOPHIE, the terminal coding agent; sophie_agent/deep/plugin.py plugs Sophie's data into it.

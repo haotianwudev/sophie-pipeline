@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 
 [[package]]
@@ -94,6 +94,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/11/f7/a82489c2b6ebe32d3e2831895ae19c77861f0eadf3bb16034484d965dbb2/appnope-1.0.0.tar.gz", hash = "sha256:685db59cb6043c3c2e528adc0b3bce3a5f8d09bcf7492c6ea650d1b7421f3c49", size = 5454, upload-time = "2026-08-20T21:36:13.748Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/46/c7/6b687cb0f83d2a51017d47953f2ee430ffad6fec2a8ebc964e0718a33eb1/appnope-1.0.0-py3-none-any.whl", hash = "sha256:6fe0c04218aab65c54c4ff81638cdbf848d89f5653b74d68638a137f200dd16e", size = 4158, upload-time = "2026-08-20T21:36:12.444Z" },
+]
+
+[[package]]
+name = "apscheduler"
+version = "3.11.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "tzlocal" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9a/3d/963e2e1cbda552fe468cf4cf4012d2578b284329b97d1cd8689afdb13636/apscheduler-3.11.4.tar.gz", hash = "sha256:057fc1520780346156f980dfb74e67ac37a447f09ae0502d0acf814b2d157ed8", size = 118733, upload-time = "2026-12-21T01:47:27.456Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d2/94/9a4213c49d7a0af57f3e707d0f2bb0b9cb1b7f8bb466700ee835e1c88e75/apscheduler-3.11.4-py3-none-any.whl", hash = "sha256:3f2382b3159137bd690363b816a44e8055f0a71b9365abe092d5883f9e1c9ab9", size = 65534, upload-time = "2026-12-21T01:47:25.96Z" },
 ]
 
 [[package]]
@@ -436,7 +448,7 @@ wheels = [
 
 [[package]]
 name = "exchange-calendars"
-version = "4.13.4"
+version = "4.13.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "korean-lunar-calendar" },
@@ -447,9 +459,9 @@ dependencies = [
     { name = "toolz" },
     { name = "tzdata" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/81/20889081bccfb78bb430e10d798dd84d56b196feb185f2593ad639891e79/exchange_calendars-4.13.4.tar.gz", hash = "sha256:bab833c4f9c4fc8c31506d32741c2855be6413ea639d6a65bb3308b84bc4fd10", size = 4190878, upload-time = "2026-11-29T18:12:02.693Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/b5/685a60af9f849d3e667254185f680f23aa4286a2146ccbf66ee35cdc4eb7/exchange_calendars-4.13.5.tar.gz", hash = "sha256:d8addc426a2a099c13087ca7436daa6ec77721555d38bd843fc06b4db07c9709", size = 4216393, upload-time = "2026-12-31T12:13:06.572Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/78/d089a86ce02f5279bfc6b08bdb5f280945d76fccc846ba992c03d44057d5/exchange_calendars-4.13.4-py3-none-any.whl", hash = "sha256:81527406b14087b12d0b72b4ffed2c2a523e549aadee1f69ee9c41cefd8c1bbd", size = 214621, upload-time = "2026-11-29T18:12:01.273Z" },
+    { url = "https://files.pythonhosted.org/packages/76/f8/9f4fcb7ab243f8b22f55dbc3883d44a792b821daeaae7a42098279ad91ac/exchange_calendars-4.13.5-py3-none-any.whl", hash = "sha256:7b21ab45c4bcca59ba215dda15816afd27a8f55478f9fea5def54109cf045f22", size = 216232, upload-time = "2026-12-31T12:13:05.228Z" },
 ]
 
 [[package]]
@@ -2280,9 +2292,10 @@ wheels = [
 
 [[package]]
 name = "sophie-code"
-version = "0.33.1"
+version = "0.47.3"
 source = { editable = "../sophie-code" }
 dependencies = [
+    { name = "apscheduler" },
     { name = "deepagents" },
     { name = "httpx" },
     { name = "langchain" },
@@ -2290,14 +2303,18 @@ dependencies = [
     { name = "langchain-openai" },
     { name = "langgraph" },
     { name = "langgraph-checkpoint-sqlite" },
+    { name = "markdown-it-py", extra = ["plugins"] },
     { name = "python-dotenv" },
     { name = "textual" },
+    { name = "truststore" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "apscheduler", specifier = ">=3.11,<4" },
     { name = "deepagents", specifier = ">=0.7.30" },
     { name = "duckdb", marker = "extra == 'quant'", specifier = ">=1.1" },
+    { name = "exchange-calendars", marker = "extra == 'jobs'", specifier = ">=4.13" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "langchain", specifier = ">=1.0" },
     { name = "langchain-anthropic", marker = "extra == 'anthropic'", specifier = ">=1.0" },
@@ -2309,6 +2326,7 @@ requires-dist = [
     { name = "langchain-openai", specifier = ">=1.0" },
     { name = "langgraph", specifier = ">=1.2" },
     { name = "langgraph-checkpoint-sqlite", specifier = ">=2.0" },
+    { name = "markdown-it-py", extras = ["plugins"], specifier = ">=3" },
     { name = "openpyxl", marker = "extra == 'docs'", specifier = ">=3.1" },
     { name = "optopsy", marker = "python_full_version >= '3.12' and python_full_version < '3.14' and extra == 'quant'", specifier = "==2.4.2" },
     { name = "optuna", marker = "extra == 'quant'", specifier = ">=5.1.0" },
@@ -2323,15 +2341,16 @@ requires-dist = [
     { name = "python-pptx", marker = "extra == 'docs'", specifier = ">=1.0" },
     { name = "pyyaml", marker = "extra == 'quant'", specifier = ">=6" },
     { name = "quantstats", marker = "extra == 'quant'", specifier = ">=0.0.86" },
-    { name = "sophie-code", extras = ["ollama", "anthropic", "deepseek", "google", "docs", "mcp", "quant", "papers", "factor", "options", "portfolio", "pipeline"], marker = "extra == 'all'" },
+    { name = "sophie-code", extras = ["ollama", "anthropic", "deepseek", "google", "docs", "mcp", "quant", "jobs", "papers", "factor", "options", "portfolio", "pipeline"], marker = "extra == 'all'" },
     { name = "sophie-factor-research", marker = "extra == 'factor'", git = "https://github.com/haotianwudev/sophie-factor-research" },
     { name = "sophie-option-research", marker = "extra == 'options'", git = "https://github.com/haotianwudev/sophie-option-research" },
     { name = "sophie-paper-research", marker = "extra == 'papers'", git = "https://github.com/haotianwudev/sophie-paper-research" },
     { name = "sophie-pipeline-plugin", marker = "extra == 'pipeline'", git = "https://github.com/haotianwudev/sophie-pipeline?subdirectory=plugin" },
     { name = "sophie-portfolio-research", marker = "extra == 'portfolio'", git = "https://github.com/haotianwudev/sophie-portfolio-research" },
     { name = "textual", specifier = ">=1.0" },
+    { name = "truststore", specifier = ">=0.10" },
 ]
-provides-extras = ["ollama", "anthropic", "deepseek", "google", "mcp", "docs", "quant", "papers", "factor", "options", "portfolio", "pipeline", "all", "dev"]
+provides-extras = ["ollama", "anthropic", "deepseek", "google", "mcp", "docs", "quant", "jobs", "papers", "factor", "options", "portfolio", "pipeline", "all", "dev"]
 
 [[package]]
 name = "sophie-etl"
@@ -2340,10 +2359,12 @@ source = { editable = "." }
 dependencies = [
     { name = "ag-ui-protocol" },
     { name = "akshare" },
+    { name = "apscheduler" },
     { name = "backtrader" },
     { name = "beautifulsoup4" },
     { name = "colorama" },
     { name = "deepagents" },
+    { name = "exchange-calendars" },
     { name = "fastapi" },
     { name = "fredapi" },
     { name = "ipykernel" },
@@ -2378,6 +2399,7 @@ dependencies = [
     { name = "statsmodels" },
     { name = "ta" },
     { name = "tabulate" },
+    { name = "tzlocal" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "xgboost" },
     { name = "yfinance" },
@@ -2398,10 +2420,12 @@ dev = [
 requires-dist = [
     { name = "ag-ui-protocol", specifier = ">=0.1.20,<0.2" },
     { name = "akshare", specifier = "==1.20.98" },
+    { name = "apscheduler", specifier = ">=3.11,<4" },
     { name = "backtrader", specifier = ">=1.9.78.123,<2.0.0.0" },
     { name = "beautifulsoup4", specifier = ">=4.12.3,<5.0.0" },
     { name = "colorama", specifier = ">=0.4.6,<0.5" },
     { name = "deepagents", specifier = ">=0.7.30" },
+    { name = "exchange-calendars", specifier = ">=4.13.5" },
     { name = "fastapi", specifier = ">=0.115.0,<0.116" },
     { name = "fredapi", specifier = ">=0.5.2,<0.6" },
     { name = "ipykernel", specifier = ">=6.29.5,<7.0.0" },
@@ -2436,6 +2460,7 @@ requires-dist = [
     { name = "statsmodels", specifier = ">=0.14.0,<0.15" },
     { name = "ta", specifier = ">=0.11.0,<0.12" },
     { name = "tabulate", specifier = ">=0.9.0,<0.10" },
+    { name = "tzlocal", specifier = ">=5.4.5" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32.0,<0.33" },
     { name = "xgboost", specifier = ">=3.0.1,<4.0.0" },
     { name = "yfinance", specifier = ">=0.2.35,<0.3" },
@@ -2681,6 +2706,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/7a/29/6a1391d31cd00ff9e927215a224a880e1e84e826b64ba80a499e51c074d8/tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d", size = 201017, upload-time = "2026-10-28T09:57:09.137Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec", size = 348210, upload-time = "2026-10-28T09:57:07.276Z" },
+]
+
+[[package]]
+name = "tzlocal"
+version = "5.4.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d8/89/2bd035df331499589fc92e59375c17c6cea6a500453b2c5f6a6ec9572825/tzlocal-5.4.5.tar.gz", hash = "sha256:ba976898bad27945178c9ca25c222c19e322b30c10342b9f40b46714f70d2d5f", size = 31483, upload-time = "2026-10-22T09:09:26.38Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7b/c1/9be4e1a8a30db8729a86628073910e56f85aaf8a659e053f376a2e6ea5a8/tzlocal-5.4.5-py3-none-any.whl", hash = "sha256:ecab534f6d65d9deb4c4ea52c121ab6dd5958e9b878e71dcb102578269752454", size = 18215, upload-time = "2026-10-22T09:09:24.447Z" },
 ]
 
 [[package]]
