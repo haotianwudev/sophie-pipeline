@@ -112,13 +112,15 @@ def read_status(root: Path, job: Job) -> dict | None:
 
 
 def read_desk() -> dict[str, dict]:
-    """SOPHIE's job desk (sophie_code.jobs.report.board), one row per desk job; {} when it cannot be read."""
-    try:
-        from sophie_code.config import resolve_home
-        from sophie_code.jobs import report
+    """The job desk (its own service, sophie-pipeline's jobdesk), one row per desk job, from its local API; {} when it does
+    not answer (the tab and the tools work without it)."""
+    import urllib.request
 
-        return {r["name"]: r for r in report.board(resolve_home())["jobs"]}
-    except Exception:  # noqa: BLE001 - the tab and the tools work without the desk
+    url = (os.environ.get("SOPHIE_DESK_URL") or f"http://127.0.0.1:{os.environ.get('SOPHIE_DESK_PORT') or 8765}").rstrip("/")
+    try:
+        with urllib.request.urlopen(f"{url}/api/jobs", timeout=5) as r:
+            return {row["name"]: row for row in json.load(r).get("jobs", [])}
+    except Exception:  # noqa: BLE001
         return {}
 
 
