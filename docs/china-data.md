@@ -53,8 +53,8 @@ every company name with its dates (`namechange`, for ST). `china-factors` needs 
 
 **The long backfill** (`china-data/backfill.py`, log `data/china_data/backfill.log`): the steps above in chunks, from
 2005 for prices, valuations and sectors and from 2004 for the statements. Each chunk is an ordinary `run.py --step`
-under the lock; while a month-end record is due it runs nothing (SOPHIE's job desk retries `china-month-end` once a
-day, at a time it cannot know); a stop is tried once more after 30 minutes, a second stop ends it. Start it again any
+under the lock; it stays out of the way of the job desk's China jobs (running, trying again within the chunk and
+an hour, or about to start: read from the desk's jobs.sqlite); a stop is tried once more after 30 minutes, a second stop ends it. Start it again any
 time: it goes on where it stopped.
 
 **`china-factors`** follows the zoo's definitions (quant-wiki `strategies/china/zoo.py`, `FINAL`, tag

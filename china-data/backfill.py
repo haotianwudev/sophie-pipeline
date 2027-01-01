@@ -3,8 +3,9 @@
 - **one China job at a time:** every chunk is `run.py <job> --step <step>`, under the shared lock; a chunk that finds the
   lock taken waits 10 minutes and asks again;
 - **the speed limit:** one caller, paced by `ts()` (<= 18 calls a minute, 429 Retry-After honoured);
-- **the month-end job comes first:** while a month-end record is due (`lottery_due.py` says DUE), no chunk runs at all: the
-  job (SOPHIE's job desk, `china-month-end`) retries once a day at a time this runner does not know;
+- **the job desk comes first:** no chunk while one of the desk's China jobs runs, tries again within the chunk and an hour,
+  or is about to start because the jobs before it are done (the desk's jobs.sqlite, read-only); when that cannot be read,
+  no chunk while a month-end record is due (`lottery_due.py` says DUE);
 - **a refusal is not repeated at once:** a chunk that stops for any other reason is tried once more after 30 minutes;
   a second stop ends the backfill.
 
@@ -29,6 +30,7 @@ REPO = Path(__file__).resolve().parents[1]
 PY = REPO / ".venv" / "Scripts" / "python.exe"
 DUE = Path("F:/workspace/quant-wiki/strategies/china/lottery_veto/lottery_due.py")
 LOG = REPO / "data" / "china_data" / "backfill.log"
+DESK_DB = Path.home() / "sophie-code-cache" / "jobs" / "jobs.sqlite"  # SOPHIE's job desk (the default SOPHIE_HOME)
 SECS_PER_CALL = 4.0  # 3.3 s pacing plus the answer
 
 FROM_2005 = {"CN_TUSHARE_START": "20050101"}
@@ -65,12 +67,47 @@ def record_due() -> bool:
     return out.startswith("DUE")
 
 
-def wait_for_record(minutes: float) -> None:
-    """While a month-end record is due, run nothing: the month-end job (SOPHIE's job desk, china-month-end) needs the lock
-    and the key at times this runner cannot know, and retries only once a day. Look again every 30 minutes."""
-    while record_due():
-        say(f"a month-end record is due: no chunk (~{minutes:.0f} min) until it is made or its window closes; looking again in 30 min")
-        time.sleep(1800)
+def desk_busy(minutes: float, now: dt.datetime | None = None) -> str | None:
+    """Why a chunk of about `minutes` would get in the way of SOPHIE's job desk (its China jobs need the lock and the key),
+    or "" when it would not; None when the desk's record cannot be read. A read-only look at jobs.sqlite: a China job
+    running, one trying again within the chunk and an hour, or one whose jobs before it are done (it starts at once)."""
+    import sqlite3
+
+    now = now or dt.datetime.now(dt.timezone.utc)
+    try:
+        db = sqlite3.connect(f"file:{DESK_DB.as_posix()}?mode=ro", uri=True, timeout=10)
+        db.row_factory = sqlite3.Row
+        rows = [dict(r) for r in db.execute("SELECT * FROM due WHERE job LIKE 'china-%' AND status IN ('waiting', 'running') ORDER BY id")]
+        newest = {(r["job"], r["asof"]): r["status"] for r in db.execute("SELECT job, asof, status FROM due WHERE job LIKE 'china-%' ORDER BY id")}
+        db.close()
+    except sqlite3.Error:
+        return None
+    soon = now + dt.timedelta(minutes=minutes + 60)
+    for r in rows:
+        if r["status"] == "running":
+            return f"{r['job']} is running for {r['asof']}"
+        if r["next_try"]:
+            at = dt.datetime.fromisoformat(r["next_try"])
+            if at <= soon:
+                return f"{r['job']} tries again at {at.astimezone():%H:%M}"
+            continue
+        reason = r["reason"] or ""
+        up = reason.removeprefix("waiting for ").split(" ")[0]
+        if not reason.startswith("waiting for ") or newest.get((up, r["asof"])) in ("ok", "running"):
+            return f"{r['job']} is about to start for {r['asof']}"
+    return ""
+
+
+def wait_for_desk(minutes: float) -> None:
+    """Keep out of the way of the desk's China jobs; without the desk's record, of any month-end record still due."""
+    while True:
+        why = desk_busy(minutes)
+        if why is None:
+            why = "a month-end record is due and the job desk cannot be read" if record_due() else ""
+        if not why:
+            return
+        say(f"waiting 15 min: {why} (the next chunk takes ~{minutes:.0f} min)")
+        time.sleep(900)
 
 
 def run_chunk(job: str, step: str, env: dict, days: int) -> tuple[bool, str]:
@@ -104,7 +141,7 @@ def main(argv=None) -> int:
         tries = 0
         while True:
             minutes = (days or 1) * per * SECS_PER_CALL / 60
-            wait_for_record(minutes)
+            wait_for_desk(minutes)
             t0 = time.monotonic()
             ok, summary = run_chunk(job, step, env, days)
             say(f"{job} {step}: {summary} ({(time.monotonic() - t0) / 60:.0f} min)")
