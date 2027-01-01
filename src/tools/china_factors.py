@@ -39,6 +39,42 @@ FAMILIES = {  # set version 1 (zoo.py FINAL)
     "Size": ["small"],
 }
 FACTORS = [f for v in FAMILIES.values() for f in v]
+PRICE_DATA = "daily close x adj_factor (cn_tushare/daily, adj_factor)"
+REPORTS = "income_vip, balancesheet_vip, cashflow_vip, as first published"
+AT_CLOSE = "the close of the month end"
+AT_REPORT = "each quarter from its first announcement (f_ann_date), the newest within 200 days"
+# One entry per factor: (formula, source paper, the Tushare data it reads, when a value is known). The formulas are the
+# quant wiki's (synthesis/china-stock-research-factors, "The factor set, version 1"); * = no value for banks, brokers and
+# insurers. High values are bought. This is what the viewer's factor library shows (catalogue.json beside the values).
+CATALOGUE = {
+    "profit_yield": ("four-quarter profit to market value (1 / PE), losses kept as negative", "Basu 1977", f"{REPORTS}; daily_basic total_mv", AT_REPORT),
+    "book_yield": ("book to price (1 / PB), positive book only", "Fama and French 1992", "daily_basic pb", AT_CLOSE),
+    "sales_yield": ("sales to price (1 / PS, four quarters)", "Barbee, Mukherji and Raines 1996", "daily_basic ps_ttm", AT_CLOSE),
+    "cash_yield": ("four-quarter operating cash flow to market value (1 / PCF)", "Lakonishok, Shleifer and Vishny 1994", f"{REPORTS}; daily_basic total_mv", AT_REPORT),
+    "sector_value": ("book to price minus the average of its Shenwan level-1 sector (sectors of five or more members)", "Asness, Porter and Stevens 2000", "daily_basic pb; sw_members", AT_CLOSE),
+    "roe": ("four-quarter profit / equity", "Hou, Xue and Zhang 2015", REPORTS, AT_REPORT),
+    "gross_profit": ("four-quarter sales minus costs / assets *", "Novy-Marx 2013", REPORTS, AT_REPORT),
+    "cash_behind_profit": ("(four-quarter operating cash - profit) / equity *", "Sloan 1996; Hribar and Collins 2002", REPORTS, AT_REPORT),
+    "low_debt": ("minus (debts / assets) *", "Fama and French 1992 (book leverage)", REPORTS, AT_REPORT),
+    "steady_profit": ("minus the spread of the last 8 single quarters' profit / equity", "Francis and others 2004", REPORTS, AT_REPORT),
+    "roe_change": ("return on equity minus a year ago", "Hou, Qiao and Zhang 2024", REPORTS, AT_REPORT),
+    "surprise": ("single-quarter profit minus the same quarter a year ago, over the spread of that change in 8 quarters", "Foster, Olsen and Shevlin 1984", REPORTS, AT_REPORT),
+    "sales_growth": ("sales of the last single quarter / the same quarter a year ago - 1", "Hou, Qiao and Zhang 2024", REPORTS, AT_REPORT),
+    "margin_change": ("gross margin minus a year ago *", "Abarbanell and Bushee 1998", REPORTS, AT_REPORT),
+    "reversal": ("minus the past 21 days' return", "Jegadeesh 1990", PRICE_DATA, AT_CLOSE),
+    "momentum_12": ("return over 250 days, without the last 21", "Jegadeesh and Titman 1993", PRICE_DATA, AT_CLOSE),
+    "near_high": ("price / highest close of 250 days", "George and Hwang 2004", PRICE_DATA, AT_CLOSE),
+    "calm": ("minus daily swings over 60 days", "Ang and others 2006", PRICE_DATA, AT_CLOSE),
+    "low_beta": ("minus beta to the CSI 300 over 250 days", "Frazzini and Pedersen 2014", f"{PRICE_DATA}; index_daily 000300.SH", AT_CLOSE),
+    "no_jump": ("minus the largest daily gain of 21 days", "Bali, Cakici and Whitelaw 2011", PRICE_DATA, AT_CLOSE),
+    "own_risk": ("minus daily swings not explained by the market, 250 days", "Ang and others 2006; Ali and others 2003", f"{PRICE_DATA}; index_daily 000300.SH", AT_CLOSE),
+    "low_turnover": ("minus average turnover of 20 days", "Datar, Naik and Radcliffe 1998", "daily_basic turnover_rate", AT_CLOSE),
+    "drying_up": ("minus turnover of 20 days / 250 days", "Liu, Stambaugh and Yuan 2019", "daily_basic turnover_rate", AT_CLOSE),
+    "illiquid": ("average of size of daily move / money traded, 20 days", "Amihud 2002", "daily amount; daily close x adj_factor", AT_CLOSE),
+    "even_turnover": ("minus spread of turnover / its average, 250 days", "Chordia, Subrahmanyam and Anshuman 2001", "daily_basic turnover_rate", AT_CLOSE),
+    "small": ("minus log of traded market value (money traded / turnover)", "Banz 1981; China: Liu, Stambaugh and Yuan 2019", "daily amount; daily_basic turnover_rate", AT_CLOSE),
+}
+assert set(CATALOGUE) == set(FACTORS)
 FIN_SECTORS = ("银行", "非银金融")  # banks, brokers and insurers: no gross margin, cash or debt factors, as the zoo
 # The first month end the table reports. CN_FACTORS_START=YYYY-MM-DD narrows it: the Tushare folders hold daily_basic
 # (the value, turnover and size factors) only from 2015-01-05, so a later start reports those factors full instead of
@@ -234,6 +270,26 @@ def mix(v: dict[str, pd.DataFrame], safe: pd.DataFrame) -> dict[str, pd.DataFram
     return {f"family_{k.lower().replace(' ', '_')}": x for k, x in fam.items()} | {"All": mean(list(again), again, 4)}
 
 
+def write_catalogue() -> Path:
+    """catalogue.json beside the values: each factor's family, formula, source, data and when it is known, and the rules of
+    the families, the mix and the screen. Needs no data, so it can be written before any build."""
+    fam = {f: k for k, v in FAMILIES.items() for f in v}
+    doc = {"version": VERSION, "factors": [{"name": f, "family": fam[f], "formula": c[0], "source": c[1], "data": c[2], "known": c[3]}
+                                           for f, c in CATALOGUE.items()],
+           "families": FAMILIES,
+           "rules": {"rank": "each factor ranked among the safe members of the month (CSI 300 and 500, trouble screen passed); high is bought",
+                     "family": "the mean of its factors' ranks, at least half of them present, ranked again",
+                     "All": "the mean of the six family ranks and size, at least four present",
+                     "trouble": "a loss in the newest full year and over the newest four quarters; or under ST; or equity below zero; or no trade in 20 days"}}
+    o = out_dir()
+    o.mkdir(parents=True, exist_ok=True)
+    f = o / "catalogue.json"
+    tmp = o / "catalogue.json.tmp"
+    tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(f)
+    return f
+
+
 def build() -> str:
     t = ts_dir()
     need = [t / f"{f}.parquet" for f in ("trade_cal", "index_daily", "index_weight", "sw_members", "namechange")]
@@ -276,6 +332,7 @@ def build() -> str:
     meta = {"version": VERSION, "built": datetime.now(timezone.utc).isoformat(timespec="seconds"), "first": f"{me[0]:%Y-%m-%d}",
             "last": f"{me[-1]:%Y-%m-%d}", "month_ends": len(me), "stocks": len(codes), "reports_to": f"{rep.Q[-1]:%Y-%m-%d}",
             "coverage_of_safe_members": cover, "families": FAMILIES}
+    write_catalogue()
     tmp = o / "meta.json.tmp"
     tmp.write_text(json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(o / "meta.json")

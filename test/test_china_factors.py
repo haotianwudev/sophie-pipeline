@@ -111,3 +111,12 @@ def test_missing_inputs_stop_with_what_to_run():
     (cd.DATA / "cn_tushare" / "sw_members.parquet").unlink()
     with pytest.raises(cd.Stop, match="reference"):
         cf.build()
+
+
+def test_the_catalogue_names_every_factor_once_with_its_definition():
+    f = cf.write_catalogue()
+    import json
+    doc = json.loads(f.read_text(encoding="utf-8"))
+    assert [x["name"] for x in doc["factors"]] == cf.FACTORS
+    assert all(x["formula"] and x["source"] and x["data"] and x["known"] and x["family"] for x in doc["factors"])
+    assert doc["families"] == cf.FAMILIES and "trouble" in doc["rules"]
