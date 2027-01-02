@@ -1000,7 +1000,18 @@ def tushare_hk_daily() -> str:
             if gap > 0:
                 time.sleep(gap)
         _LAST_HK_DAILY_CALL = time.monotonic()
-        df = ts("hk_daily", trade_date=d)
+        try:
+            df = ts("hk_daily", trade_date=d)
+        except Stop as e:
+            # The 1-call-a-minute cap counts every caller of the key, not just this process: a call made by another
+            # run in the last minute refuses the first one here (40203). Wait out the minute once instead of failing
+            # the step and losing the desk's hour-long retry.
+            if "40203" not in str(e):
+                raise
+            say(f"hk_daily {d}: the one-a-minute cap (another caller in the last minute); waiting {HK_DAILY_PAUSE:.0f} s")
+            time.sleep(HK_DAILY_PAUSE)
+            _LAST_HK_DAILY_CALL = time.monotonic()
+            df = ts("hk_daily", trade_date=d)
         if len(df) < 1000:
             raise Stop(f"hk_daily {d}: only {len(df)} rows (< 1000), not saved")
         if df.duplicated("ts_code").any():
