@@ -32,6 +32,7 @@ DUE = Path("F:/workspace/quant-wiki/strategies/china/lottery_veto/lottery_due.py
 LOG = REPO / "data" / "china_data" / "backfill.log"
 DESK_DB = Path.home() / "sophie-code-cache" / "jobs" / "jobs.sqlite"  # SOPHIE's job desk (the default SOPHIE_HOME)
 SECS_PER_CALL = 4.0  # 3.3 s pacing plus the answer
+RECENT_DAYS = 60     # the first pass: this many of the newest missing days of every chunked feed
 
 FROM_2005 = {"CN_TUSHARE_START": "20050101"}
 # (job, step, settings, days a chunk: 0 = one run, calls a day for the time estimate)
@@ -153,18 +154,24 @@ def main(argv=None) -> int:
     if a.only and not plan:
         ap.error(f"no step of the plan is named {a.only}")
     if a.dry_run:
+        if not a.only:
+            print(f"first: the newest {RECENT_DAYS} missing days of " + ", ".join(p[1] for p in plan if p[3]))
         for job, step, env, days, per in plan:
             print(f"{job} --step {step} {env or ''} {'chunks of ' + str(days) + ' days' if days else 'one run'}")
         return 0
     say("backfill starts" + (f" (only {a.only})" if a.only else ""))
-    for job, step, env, days, per in plan:
+    # First the newest RECENT_DAYS of every chunked feed, so each one is current before the long history (the user's
+    # call, 2027-01-01): a chunk takes the newest missing days first, but one feed at a time, so a feed late in the plan
+    # would otherwise have nothing recent for days.
+    passes = [[(job, step, env, min(days, RECENT_DAYS), per, True) for job, step, env, days, per in plan if days]] if not a.only else []
+    for job, step, env, days, per, once in [*(x for ps in passes for x in ps), *((*p, False) for p in plan)]:
         tries = 0
         while True:
             minutes = (days or 1) * per * SECS_PER_CALL / 60
             wait_for_desk(minutes)
             t0 = time.monotonic()
             ok, summary = run_chunk(job, step, env, days)
-            say(f"{job} {step}: {summary} ({(time.monotonic() - t0) / 60:.0f} min)")
+            say(f"{job} {step}{' (newest ' + str(days) + ' days)' if once else ''}: {summary} ({(time.monotonic() - t0) / 60:.0f} min)")
             if not ok and "another China job" in summary:
                 time.sleep(600)
                 continue
@@ -176,7 +183,7 @@ def main(argv=None) -> int:
                 time.sleep(1800)
                 continue
             tries = 0
-            if finished(summary, days):
+            if once or finished(summary, days):
                 break
     say("backfill finished")
     return 0
