@@ -225,8 +225,8 @@ def test_bronze_hk_and_fx_emit_manifests(monkeypatch):
     assert json.loads(em.manifest_path(cd.DATA, "cn-fx", "2026-12-31").read_text())["source"] == "akshare:fx_central_parity_safe"
 
 
-def test_hk_daily_waits_out_another_callers_minute_once(monkeypatch):
-    """The 1-a-minute cap counts every caller: a 40203 on the first call waits the minute and asks again, once."""
+def test_hk_daily_waits_longer_after_each_refusal(monkeypatch):
+    """A 40203 waits and asks again, each wait longer; after the last wait a refusal still fails the step."""
     monkeypatch.setattr(cd, "_LAST_HK_DAILY_CALL", 0.0)
     monkeypatch.setenv("CN_ASOF", "2026-12-31")
     monkeypatch.setenv("CN_TUSHARE_HK_START", "20261231")
@@ -244,8 +244,9 @@ def test_hk_daily_waits_out_another_callers_minute_once(monkeypatch):
 
     monkeypatch.setattr(cd, "ts", fake_ts)
     assert "1 new HK days" in cd.tushare_hk_daily()
-    assert calls == ["20261231", "20261231"] and slept == [cd.HK_DAILY_PAUSE]
+    assert calls == ["20261231", "20261231"] and slept == [cd.HK_DAILY_RETRY_WAITS[0]]
     monkeypatch.setattr(cd, "ts", lambda *a, **k: (_ for _ in ()).throw(cd.Stop("XunXiaoTong hk_daily error 40203: again")))
     (cd.DATA / "cn_tushare" / "hk_daily" / "20261231.parquet").unlink()
     with pytest.raises(cd.Stop, match="40203"):
-        cd.tushare_hk_daily()   # a second refusal still fails the step: the desk retries later
+        cd.tushare_hk_daily()   # refused after every wait: the step fails and the desk retries later
+    assert slept[-3:] == list(cd.HK_DAILY_RETRY_WAITS)
