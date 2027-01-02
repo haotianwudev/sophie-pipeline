@@ -66,94 +66,124 @@ writes = "cloud"
 overwrites = "the Cloud Run job's Postgres rows and GCS objects (not run from here)"
 takes = "1 min"
 
-# China A-share and Hong Kong data for research (docs/china-data.md), in the order to run them on an empty disk. They
-# write under SOPHIE_QUANT_DATA, one at a time (a shared lock). A replaced research file is kept in cn_superseded/.
+# China A-share and Hong Kong Medallion ETL (docs/china-data.md).
+# Naming convention: <layer>-<market>-<name>
+#   bronze-cn-* : raw external ingestion (immutable files + Bronze _ready/ manifests)
+#   silver-cn-* : zero-network validated serving tables (atomic swap + Silver _ready/ manifests)
+#   legacy-cn-* : deprecated akshare/Eastmoney/GitHub feeds (historical base & non-Tushare leftovers only; do not duplicate Tushare feeds)
+# Legacy CLI names (china-tushare, china-factors, china-fresh, ...) still resolve via LEGACY_ALIASES in run.py.
 
-[jobs.china-tushare]
-about = "China (default source, XunXiaoTong 15k-pt Tushare relay): stock master (incl. delisted), daily valuations/turnover, limit-up/down, OHLCV+adj_factor, order-size moneyflow, margin detail, Shenwan & index dailybasic"
-run = ["china-data/run.py", "china-tushare"]
-dry_run = ["china-data/run.py", "china-tushare", "--dry-run"]
+[jobs.bronze-cn-tushare]
+about = "Bronze (default source, XunXiaoTong 15k-pt Tushare): stock master (incl. delisted), reference (CSI 300/500/1000, SW2021, namechange), daily valuations/turnover, limit-up/down, OHLCV+adj_factor, moneyflow, margin detail, Shenwan & index dailybasic"
+run = ["china-data/run.py", "bronze-cn-tushare"]
+dry_run = ["china-data/run.py", "bronze-cn-tushare", "--dry-run"]
 writes = "local"
-overwrites = "cn_tushare/stock_basic.parquet (old copy kept in cn_superseded); adds only missing trading days under cn_tushare/"
-status = "data/china_data/china-tushare.json"
+overwrites = "cn_tushare/{stock_basic,trade_cal,index_daily,index_weight,sw_members,namechange}.parquet (old copies kept in cn_superseded); adds only missing trading days under cn_tushare/"
+status = "data/china_data/bronze-cn-tushare.json"
 log = "data/china_data/weekly.log"
 takes = "1 min incremental; ~2 hr per full 10-yr step backfill (20 req/min)"
 timeout = 28800
 
-[jobs.china-tushare-factors]
-about = "China 15k-pt specialty & quarterly Tushare datasets: VIP financials (income/balance/cashflow/fina_indicator/forecast), broker earnings forecasts (report_rc), lock-up expiries (share_float), convertible bonds (cb_basic/cb_daily), dragon-tiger (top_list), and Tushare's pre-built chart signals (stk_factor_pro back-adjusted columns, cyq_perf cost distribution, stk_nineturn TD nine-count)"
-run = ["china-data/run.py", "china-tushare-factors"]
-dry_run = ["china-data/run.py", "china-tushare-factors", "--dry-run"]
+[jobs.bronze-cn-tushare-ext]
+about = "Bronze (XunXiaoTong 15k-pt Tushare): quarterly VIP financials (income/balance/cashflow/fina_indicator/forecast, 6,400-cap pagination + self-heal), report_rc, share_float, cb_basic/cb_daily, top_list, cyq_perf, and on-demand chart signals"
+run = ["china-data/run.py", "bronze-cn-tushare-ext"]
+dry_run = ["china-data/run.py", "bronze-cn-tushare-ext", "--dry-run"]
 writes = "local"
-overwrites = "cn_tushare/cb_basic.parquet (old copy kept in cn_superseded); adds only missing quarters/days under cn_tushare/"
-status = "data/china_data/china-tushare-factors.json"
+overwrites = "cn_tushare/cb_basic.parquet and truncated cashflow_vip quarters (old copies kept in cn_superseded); adds missing quarters/days under cn_tushare/"
+status = "data/china_data/bronze-cn-tushare-ext.json"
 log = "data/china_data/weekly.log"
 takes = "2 min incremental; hours for full historical backfill (20 req/min)"
 timeout = 28800
 
-[jobs.china-factors]
-about = "China factors from the Tushare files: the factor zoo's set version 1 (26 factors, 7 families, equal-weight mix, trouble screen) for CSI 300+500 members at every month end, reports as first published; asks no site"
-run = ["china-data/run.py", "china-factors"]
-dry_run = ["china-data/run.py", "china-factors", "--dry-run"]
+[jobs.bronze-cn-hk]
+about = "Bronze (XunXiaoTong Tushare): HKEX trading calendar and incremental hk_daily bars (1 call/day covers all ~2,021 HK stocks; capped at 1 call/min)"
+run = ["china-data/run.py", "bronze-cn-hk"]
+dry_run = ["china-data/run.py", "bronze-cn-hk", "--dry-run"]
 writes = "local"
-overwrites = "cn_factors/zoo_v1_ts/values.parquet and meta.json (old copy kept in cn_superseded)"
-status = "data/china_data/china-factors.json"
+overwrites = "cn_tushare/hk_tradecal.parquet (old copy kept in cn_superseded); adds missing HK trading days under cn_tushare/hk_daily/ and _ready/cn-hk-daily/"
+status = "data/china_data/bronze-cn-hk.json"
+log = "data/china_data/weekly.log"
+takes = "1-2 min incremental (1 call/min cap)"
+
+[jobs.bronze-cn-fx]
+about = "Bronze (akshare SAFE): yuan central parity FX rates (the one feed Tushare lacks); writes _ready/cn-fx/ manifest"
+run = ["china-data/run.py", "bronze-cn-fx"]
+dry_run = ["china-data/run.py", "bronze-cn-fx", "--dry-run"]
+writes = "local"
+overwrites = "cn_paper/fx.parquet and _ready/cn-fx/ manifest"
+status = "data/china_data/bronze-cn-fx.json"
+log = "data/china_data/weekly.log"
+takes = "15 s"
+
+[jobs.silver-cn-market]
+about = "Silver (zero network): builds validated cn_paper/qlib, cn_paper/sectors.parquet (SW2021), cn_paper/h_price (base + hk_daily), and immutable cn_paper/values/<YYYYMMDD>.parquet from Bronze, with _ready/ manifests"
+run = ["china-data/run.py", "silver-cn-market"]
+dry_run = ["china-data/run.py", "silver-cn-market", "--dry-run"]
+writes = "local"
+overwrites = "cn_paper/qlib, cn_paper/release.json, cn_paper/sectors.parquet, cn_paper/h_price, _ready/cn-{daily,qlib,sectors,hk,values}/ (values/<YYYYMMDD>.parquet is saved once)"
+status = "data/china_data/silver-cn-market.json"
+log = "data/china_data/weekly.log"
+takes = "1-2 min"
+timeout = 1800
+
+[jobs.silver-cn-factors]
+about = "Silver (zero network): China factor zoo set v1 from Tushare (26 factors, 7 families, equal-weight mix, trouble screen; per-statement first-published dates, no fmin look-ahead) for CSI 300+500 month ends, with _ready/cn-factors/ manifest"
+run = ["china-data/run.py", "silver-cn-factors"]
+dry_run = ["china-data/run.py", "silver-cn-factors", "--dry-run"]
+writes = "local"
+overwrites = "cn_factors/zoo_v1_ts/{values.parquet,meta.json,catalogue.json} (old values kept in cn_superseded) and _ready/cn-factors/"
+status = "data/china_data/silver-cn-factors.json"
 log = "data/china_data/weekly.log"
 takes = "about 5 to 10 min (reads every day file)"
 timeout = 3600
 
-[jobs.china-market]
-about = "China: yuan rates, Shenwan sectors, controlling owners, margin, northbound flows, new accounts, market P/E"
-run = ["china-data/run.py", "china-market"]
-dry_run = ["china-data/run.py", "china-market", "--dry-run"]
+[jobs.legacy-cn-market]
+about = "Legacy/deprecated (akshare): historical yuan rates, Shenwan sectors, controlling owners, margin, northbound, new accounts, market P/E (use bronze-cn-tushare/bronze-cn-fx for new work)"
+run = ["china-data/run.py", "legacy-cn-market"]
+dry_run = ["china-data/run.py", "legacy-cn-market", "--dry-run"]
 writes = "local"
 overwrites = "cn_flows/fx.parquet, cn_sectors and cn_investors (the old files are kept in cn_superseded)"
-status = "data/china_data/china-market.json"
+status = "data/china_data/legacy-cn-market.json"
 log = "data/china_data/weekly.log"
-desk = "china-weekly"
 takes = "2 min"
 
-[jobs.china-hk]
-about = "China: companies listed in both markets, their Hong Kong prices and dividends; needs china-market once"
-run = ["china-data/run.py", "china-hk"]
-dry_run = ["china-data/run.py", "china-hk", "--dry-run"]
+[jobs.legacy-cn-hk]
+about = "Legacy/deprecated (akshare): A/H pair list, historical Hong Kong price base and HK dividends (use bronze-cn-hk for daily/monthly increments)"
+run = ["china-data/run.py", "legacy-cn-hk"]
+dry_run = ["china-data/run.py", "legacy-cn-hk", "--dry-run"]
 writes = "local"
 overwrites = "nothing: only adds missing files to cn_flows"
-status = "data/china_data/china-hk.json"
+status = "data/china_data/legacy-cn-hk.json"
 log = "data/china_data/weekly.log"
-desk = "china-weekly"
 takes = "10 min the first time"
 
-[jobs.china-flows]
-about = "China: shareholder counts, profit warnings, early results, weekly fund shares, state shareholders"
-run = ["china-data/run.py", "china-flows"]
-dry_run = ["china-data/run.py", "china-flows", "--dry-run"]
+[jobs.legacy-cn-flows]
+about = "Legacy (akshare/Eastmoney): shareholder counts, profit warnings, early results, weekly fund shares, state shareholders (state-holders has no bulk Tushare endpoint)"
+run = ["china-data/run.py", "legacy-cn-flows"]
+dry_run = ["china-data/run.py", "legacy-cn-flows", "--dry-run"]
 writes = "local"
 overwrites = "nothing: only adds missing files to cn_flows"
-status = "data/china_data/china-flows.json"
+status = "data/china_data/legacy-cn-flows.json"
 log = "data/china_data/weekly.log"
-desk = "china-weekly"
 takes = "1 min; an hour the first time"
 timeout = 14400
 
-[jobs.china-reports]
-about = "China: company reports by quarter, real publish dates, audit opinions, dividends, dead companies filled in"
-run = ["china-data/run.py", "china-reports"]
-dry_run = ["china-data/run.py", "china-reports", "--dry-run"]
+[jobs.legacy-cn-reports]
+about = "Legacy/deprecated (Eastmoney): duplicated company reports, publish dates, audit opinions, dividends (use bronze-cn-tushare-ext vip-statements instead)"
+run = ["china-data/run.py", "legacy-cn-reports"]
+dry_run = ["china-data/run.py", "legacy-cn-reports", "--dry-run"]
 writes = "local"
 overwrites = "the audit, filled and dividend files in cn_statements and cn_flows (the old files are kept in cn_superseded)"
-status = "data/china_data/china-reports.json"
+status = "data/china_data/legacy-cn-reports.json"
 log = "data/china_data/weekly.log"
-desk = "china-weekly"
 takes = "15 min; hours the first time"
 timeout = 28800
 
-[jobs.china-fresh]
-about = "China: the newest prices, Hong Kong prices, rates and sectors for the current month; never while a month-end record runs"
-run = ["china-data/run.py", "china-fresh"]
-dry_run = ["china-data/run.py", "china-fresh", "--dry-run"]
+[jobs.legacy-cn-fresh]
+about = "Legacy/deprecated (GitHub chenditc + akshare): old monolithic cn_paper refresh (replaced by bronze-cn-tushare/hk/fx -> silver-cn-market)"
+run = ["china-data/run.py", "legacy-cn-fresh"]
+dry_run = ["china-data/run.py", "legacy-cn-fresh", "--dry-run"]
 writes = "local"
 overwrites = "the fresh copy cn_paper (prices, Hong Kong prices, rates, sectors); the research data stay as they are"
-status = "data/china_data/china-fresh.json"
-desk = "china-month-end"   # the user's month-end job: china-fresh and the book values, then the paper records
+status = "data/china_data/legacy-cn-fresh.json"
 takes = "15 min"

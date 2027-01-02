@@ -278,15 +278,18 @@ def test_every_job_is_in_the_registry_and_dry_runs_without_writing(capsys, monke
 
     monkeypatch.setattr("sys.stdout.reconfigure", lambda **k: None, raising=False)
     jobs = tomllib.loads((REPO / "jobs.toml").read_text(encoding="utf-8"))["jobs"]
-    china = {n: j for n, j in jobs.items() if n.startswith("china-")}
-    assert set(china) == set(cd.JOBS)
+    etl = {n: j for n, j in jobs.items() if n.startswith(("bronze-cn-", "silver-cn-", "legacy-cn-"))}
+    assert set(etl) == set(cd.JOBS)
     run = _cli()
-    for name, j in china.items():
+    for name, j in etl.items():
         assert j["run"] == ["china-data/run.py", name] and j["status"] == f"data/china_data/{name}.json" and j["writes"] == "local"
         assert run.main(j["dry_run"][1:]) == 0
         out = capsys.readouterr().out
         assert all(s.name in out for s in cd.JOBS[name])
         assert ("nothing" in j["overwrites"]) == (not any(s.replaces for s in cd.JOBS[name])), name
+    # Zero-downtime legacy CLI alias still dry-runs without writing.
+    assert run.main(["china-tushare", "--dry-run"]) == 0
+    assert "stock-basic" in capsys.readouterr().out
     assert not cd.DATA.exists() and not cd.STATE.exists()
 
 
@@ -463,7 +466,7 @@ def test_reference_tables_are_replaced_only_when_whole(monkeypatch):
     msg = cd.tushare_reference(pd.Timestamp("2026-12-31"))
     assert "index members" in msg and all((cd.DATA / "cn_tushare" / f"{f}.parquet").exists()
                                          for f in ("trade_cal", "index_daily", "index_weight", "sw_members", "namechange"))
-    assert asked.count("index_weight") == 2 * 22  # two indexes, 2005 to 2026, a year a call
+    assert asked.count("index_weight") == 2 * 22 + 13  # CSI 300+500 (2005-2026) + CSI 1000 (2014-2026)
     monkeypatch.setattr(cd, "ts", lambda *a, **k: pd.DataFrame({"trade_date": ["20261231"] * 3}))
     with pytest.raises(cd.Stop, match="nothing replaced"):
         cd.tushare_reference(pd.Timestamp("2026-12-31"))

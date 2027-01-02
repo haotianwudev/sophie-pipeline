@@ -36,23 +36,23 @@ SECS_PER_CALL = 4.0  # 3.3 s pacing plus the answer
 FROM_2005 = {"CN_TUSHARE_START": "20050101"}
 # (job, step, settings, days a chunk: 0 = one run, calls a day for the time estimate)
 PLAN = [
-    ("china-tushare", "stock-basic", {}, 0, 3),
-    ("china-tushare-factors", "vip-statements", {"CN_TUSHARE_VIP_START": "2004-03-31"}, 0, 600),
-    ("china-tushare-factors", "cyq-perf", {}, 500, 1),   # short (from 2018) and new: before the long price history
-    ("china-tushare", "daily-prices", FROM_2005, 250, 2),
-    ("china-tushare", "daily-basic", FROM_2005, 500, 1),  # with the two above: all that china-factors needs
-    ("china-tushare", "sw-index", FROM_2005, 250, 2),
-    ("china-tushare", "stk-limit", {}, 500, 1),
-    ("china-tushare", "margin-detail", {}, 500, 1),
-    ("china-tushare-factors", "report-rc", {}, 500, 1),
-    ("china-tushare-factors", "share-float", {}, 500, 1),
-    ("china-tushare-factors", "cb-market", {}, 500, 1),
-    ("china-tushare-factors", "top-list", {}, 500, 1),
+    ("bronze-cn-tushare", "stock-basic", {}, 0, 3),
+    ("bronze-cn-tushare-ext", "vip-statements", {"CN_TUSHARE_VIP_START": "2004-03-31"}, 0, 600),
+    ("bronze-cn-tushare-ext", "cyq-perf", {}, 500, 1),   # short (from 2018) and new: before the long price history
+    ("bronze-cn-tushare", "daily-prices", FROM_2005, 250, 2),
+    ("bronze-cn-tushare", "daily-basic", FROM_2005, 500, 1),  # with the two above: all that silver-cn-factors needs
+    ("bronze-cn-tushare", "sw-index", FROM_2005, 250, 2),
+    ("bronze-cn-tushare", "stk-limit", {}, 500, 1),
+    ("bronze-cn-tushare", "margin-detail", {}, 500, 1),
+    ("bronze-cn-tushare-ext", "report-rc", {}, 500, 1),
+    ("bronze-cn-tushare-ext", "share-float", {}, 500, 1),
+    ("bronze-cn-tushare-ext", "cb-market", {}, 500, 1),
+    ("bronze-cn-tushare-ext", "top-list", {}, 500, 1),
     # Tushare's pre-built chart signals, the cheapest and most new first: cyq_perf is 3.9 s a day and only from
     # 2018-01-02 (2.4 h in all), stk_nineturn 5.2 s a day (7.7 h), and stk_factor_pro ~40 s a day because the relay
     # builds all 261 columns per answer (15 days a chunk is ~10 min under the lock; ~59 h for 5,343 days).
-    ("china-tushare-factors", "stk-nineturn", {}, 500, 1),
-    ("china-tushare-factors", "stk-factor-pro", {}, 15, 10),
+    ("bronze-cn-tushare-ext", "stk-nineturn", {}, 500, 1),
+    ("bronze-cn-tushare-ext", "stk-factor-pro", {}, 15, 10),
 ]
 # Only when named with --only (the user's call, 2027-01-01): stk_factor_pro is 74 indicators we can compute from daily and
 # adj_factor (~59 h of the relay for nothing new); stk_nineturn waits for idea 87's first check.

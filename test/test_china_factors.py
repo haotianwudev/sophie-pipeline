@@ -120,3 +120,49 @@ def test_the_catalogue_names_every_factor_once_with_its_definition():
     assert [x["name"] for x in doc["factors"]] == cf.FACTORS
     assert all(x["formula"] and x["source"] and x["data"] and x["known"] and x["family"] for x in doc["factors"])
     assert doc["families"] == cf.FAMILIES and "trouble" in doc["rules"]
+
+
+def test_per_table_publish_date_prevents_fmin_lookahead():
+    """Regression test: if income_vip publishes early and balancesheet_vip publishes late, cross-table ratios wait."""
+    t = cd.DATA / "cn_tushare"
+    target = CODES[6]
+    # Push target's balancesheet_vip 2005-12-31 announcement to 2006-05-30 (income stays 2006-01-30).
+    bal_p = t / "balancesheet_vip" / "all.parquet"
+    bal = pd.read_parquet(bal_p)
+    mask = (bal["ts_code"] == target) & (bal["end_date"] == "20051231")
+    bal.loc[mask, ["ann_date", "f_ann_date"]] = "20060530"
+    bal.to_parquet(bal_p)
+
+    # Also drop cashflow_vip for target 2005-12-31 to prove missing table propagates NaT (never treated as published).
+    cfl_p = t / "cashflow_vip" / "all.parquet"
+    cfl = pd.read_parquet(cfl_p)
+    cfl = cfl[~((cfl["ts_code"] == target) & (cfl["end_date"] == "20051231"))]
+    cfl.to_parquet(cfl_p)
+
+    me = pd.DatetimeIndex(["2006-04-28", "2006-06-30"])
+    rep = cf.Reports(CODES, me)
+    q = pd.DataFrame(np.arange(len(rep.Q), dtype=float)[:, None].repeat(len(CODES), 1), rep.Q, CODES)
+    # On 2006-04-28: income 2005Q4 IS visible, balance sheet 2005Q4 is NOT, cashflow 2005Q4 is missing -> falls back to 2005Q3!
+    assert rep.Q[int(rep.newest(q, pub=rep.pub_inc).loc["2006-04-28", target])] == pd.Timestamp("2005-12-31")
+    assert rep.Q[int(rep.newest(q, pub=rep.pub_bal).loc["2006-04-28", target])] == pd.Timestamp("2005-09-30")
+    assert rep.Q[int(rep.newest(q, pub=rep.pub_inc_bal).loc["2006-04-28", target])] == pd.Timestamp("2005-09-30")
+    assert rep.Q[int(rep.newest(q, pub=rep.pub).loc["2006-04-28", target])] == pd.Timestamp("2005-09-30")
+    # On 2006-06-30: 2006Q1 (published 2006-04-30) is visible for all 3 tables; verify missing 2005Q4 cashflow stays NaT in pub_cfl.
+    assert pd.isna(rep.pub_cfl[rep.Q.get_loc("2005-12-31"), CODES.index(target)])
+    assert pd.isna(rep.pub[rep.Q.get_loc("2005-12-31"), CODES.index(target)])
+    assert rep.Q[int(rep.newest(q, pub=rep.pub_inc_bal).loc["2006-06-30", target])] == pd.Timestamp("2006-03-31")
+
+
+def test_build_writes_silver_manifest_and_guards_zero_mv():
+    db_p = cd.DATA / "cn_tushare" / "daily_basic" / "20071231.parquet"
+    db = pd.read_parquet(db_p)
+    db.loc[db["ts_code"] == CODES[4], "total_mv"] = 0.0
+    db.to_parquet(db_p)
+
+    _, v = values()
+    m = v.xs(pd.Timestamp("2007-12-31"), level=0)
+    assert pd.isna(m.loc[CODES[4], "profit_yield"]) and pd.isna(m.loc[CODES[4], "cash_yield"])
+    from src.tools import etl_manifest as em
+
+    man = em.require_ready(cd.DATA, "cn-factors", "2007-12-31")
+    assert man["layer"] == "silver" and man["checks"]["safe_mix_coverage"] is True

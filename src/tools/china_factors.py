@@ -99,7 +99,7 @@ def daily(folder: str, cols: list[str], codes: list[str] | None = None, start: s
     """One wide table (trading days x ts_code) per column, from the day files of cn_tushare/<folder>."""
     files = sorted(p for p in (ts_dir() / folder).glob("*.parquet") if p.stem >= (start or READ_FROM).replace("-", ""))
     if not files:
-        raise cd.Stop(f"no day files in cn_tushare/{folder}: run china-tushare first")
+        raise cd.Stop(f"no day files in cn_tushare/{folder}: run bronze-cn-tushare first")
     parts = []
     for p in files:
         d = pd.read_parquet(p, columns=["ts_code", *cols])
@@ -107,7 +107,7 @@ def daily(folder: str, cols: list[str], codes: list[str] | None = None, start: s
             d = d[d.ts_code.isin(codes)]
         d.insert(0, "date", pd.Timestamp(p.stem))
         parts.append(d)
-    d = pd.concat(parts, ignore_index=True).drop_duplicates(["date", "ts_code"])
+    d = pd.concat(parts, ignore_index=True).drop_duplicates(["date", "ts_code"], keep="last")
     return {c: d.pivot(index="date", columns="ts_code", values=c).astype(float) for c in cols}
 
 
@@ -159,9 +159,10 @@ def first_published(api: str, cols: list[str], codes: list[str]) -> pd.DataFrame
     """Consolidated reports (report_type 1), the first version of each company and quarter, with its first announcement."""
     files = sorted((ts_dir() / api).glob("*.parquet"))
     if not files:
-        raise cd.Stop(f"no quarterly files in cn_tushare/{api}: run china-tushare-factors first")
+        raise cd.Stop(f"no quarterly files in cn_tushare/{api}: run bronze-cn-tushare-ext first")
     d = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
-    d = d[d.ts_code.isin(codes) & (d.report_type.astype(str) == "1")]
+    rt = d.report_type.astype(str).str.split(".").str[0]
+    d = d[d.ts_code.isin(codes) & (rt == "1")]
     d = d.assign(q=pd.to_datetime(d.end_date.astype(str)),
                  n=pd.to_datetime(d.f_ann_date.fillna(d.ann_date).astype(str), errors="coerce"),
                  u=pd.to_numeric(d.get("update_flag", 0), errors="coerce").fillna(0))
@@ -170,7 +171,11 @@ def first_published(api: str, cols: list[str], codes: list[str]) -> pd.DataFrame
 
 
 class Reports:
-    """The zoo's report arithmetic (ah2_screen.py) on first-published Tushare reports."""
+    """The zoo's report arithmetic (ah2_screen.py) on first-published Tushare reports.
+
+    Tracks per-table announcement dates (`pub_inc`, `pub_bal`, `pub_cfl`) and propagates NaT with `np.maximum`
+    (never `np.fmin`, which leaked unpublished tables up to 2,282 days early when filing dates differed across tables).
+    """
 
     def __init__(self, codes: list[str], me: pd.DatetimeIndex):
         inc = first_published("income_vip", ["n_income_attr_p", "total_revenue", "oper_cost"], codes)
@@ -183,20 +188,24 @@ class Reports:
         self.W = {c: wide(d, c).astype(float) for d, cs in ((inc, ["n_income_attr_p", "total_revenue", "oper_cost"]),
                                                              (bal, ["total_assets", "total_liab", "total_hldr_eqy_inc_min_int"]),
                                                              (cfl, ["n_cashflow_act"])) for c in cs}
-        first = np.fmin.reduce([wide(d, "n").apply(pd.to_datetime).to_numpy("datetime64[ns]") for d in (inc, bal, cfl)])
-        self.pub = first  # the first announcement; a quarter never announced is never used
+        self.pub_inc = wide(inc, "n").apply(pd.to_datetime).to_numpy("datetime64[ns]")
+        self.pub_bal = wide(bal, "n").apply(pd.to_datetime).to_numpy("datetime64[ns]")
+        self.pub_cfl = wide(cfl, "n").apply(pd.to_datetime).to_numpy("datetime64[ns]")
+        self.pub_inc_bal = np.maximum(self.pub_inc, self.pub_bal)
+        self.pub = np.maximum(self.pub_inc_bal, self.pub_cfl)  # NaT if any of the 3 statements is missing/unpublished
         self.dec = np.repeat(np.array(self.Q.month == 12)[:, None], len(codes), axis=1)
 
     def ttm(self, x: pd.DataFrame) -> pd.DataFrame:
         ann = x.where(self.dec).ffill(limit=3)
         return x.where(self.dec, x + ann.shift() - x.shift(4))
 
-    def newest(self, v: pd.DataFrame, age: int = 200) -> pd.DataFrame:
-        """The newest published value at each month end, not older than `age` days after its publication."""
+    def newest(self, v: pd.DataFrame, age: int = 200, pub: np.ndarray | None = None) -> pd.DataFrame:
+        """The newest published value at each month end, not older than `age` days after publication."""
+        p = self.pub if pub is None else pub
         a, have = v.to_numpy(float), v.notna().to_numpy()
         out = np.full((len(self.me), len(self.codes)), np.nan)
         for i, d in enumerate(self.me.to_numpy("datetime64[ns]")):
-            ok = have & (self.pub < d) & (d - self.pub <= np.timedelta64(age, "D"))
+            ok = have & (p < d) & (d - p <= np.timedelta64(age, "D"))
             k = len(self.Q) - 1 - ok[::-1].argmax(0)
             out[i] = np.where(ok.any(0), a[k, np.arange(a.shape[1])], np.nan)
         return pd.DataFrame(out, self.me, self.codes)
@@ -241,17 +250,25 @@ def report_factors(rep: Reports, mv: pd.DataFrame, fin: pd.DataFrame) -> tuple[d
     gm = 1 - rep.ttm(costs) / rep.ttm(sales).where(lambda x: x > 0)
     roe = year / equity
     step = single - single.shift(4)
-    x = {"roe": roe, "cash_behind_profit": (cash - year) / equity, "low_debt": -debts / assets,
-         "steady_profit": -(single.div(equity)).rolling(8, min_periods=6).std(), "roe_change": roe - roe.shift(4),
-         "margin_change": gm - gm.shift(4), "gross_profit": rep.ttm(sales - costs) / assets,
-         "sales_growth": quarter / quarter.shift(4).where(lambda z: z > 0) - 1,
-         "surprise": step / step.rolling(8, min_periods=6).std().where(lambda z: z > 0)}
-    x = {k: rep.newest(z.replace([np.inf, -np.inf], np.nan)) for k, z in x.items()}
+    raw_factors = {
+        "roe": (roe, rep.pub_inc_bal),
+        "cash_behind_profit": ((cash - year) / equity, rep.pub),
+        "low_debt": (-debts / assets, rep.pub_bal),
+        "steady_profit": (-(single.div(equity)).rolling(8, min_periods=6).std(), rep.pub_inc_bal),
+        "roe_change": (roe - roe.shift(4), rep.pub_inc_bal),
+        "margin_change": (gm - gm.shift(4), rep.pub_inc),
+        "gross_profit": (rep.ttm(sales - costs) / assets, rep.pub_inc_bal),
+        "sales_growth": (quarter / quarter.shift(4).where(lambda z: z > 0) - 1, rep.pub_inc),
+        "surprise": (step / step.rolling(8, min_periods=6).std().where(lambda z: z > 0), rep.pub_inc),
+    }
+    x = {k: rep.newest(z.replace([np.inf, -np.inf], np.nan), pub=p) for k, (z, p) in raw_factors.items()}
     x = {k: z.where(~fin) if k in ("cash_behind_profit", "gross_profit", "low_debt", "margin_change") else z for k, z in x.items()}
-    value = (mv * 1e4).reindex(index=rep.me, columns=rep.codes)  # total_mv is in 10,000 yuan
-    x["profit_yield"] = rep.newest(year) / value
-    x["cash_yield"] = rep.newest(cash) / value
-    screen = {"year": rep.newest(profit.where(rep.dec), 400), "four": rep.newest(year), "equity": rep.newest(eq)}
+    value = (mv.where(mv > 0) * 1e4).reindex(index=rep.me, columns=rep.codes)  # total_mv is in 10,000 yuan
+    x["profit_yield"] = rep.newest(year, pub=rep.pub_inc) / value
+    x["cash_yield"] = rep.newest(cash, pub=rep.pub_cfl) / value
+    screen = {"year": rep.newest(profit.where(rep.dec), 400, pub=rep.pub_inc),
+              "four": rep.newest(year, pub=rep.pub_inc),
+              "equity": rep.newest(eq, pub=rep.pub_bal)}
     return x, screen
 
 
@@ -294,7 +311,7 @@ def build() -> str:
     t = ts_dir()
     need = [t / f"{f}.parquet" for f in ("trade_cal", "index_daily", "index_weight", "sw_members", "namechange")]
     if missing := [p.name for p in need if not p.exists()]:
-        raise cd.Stop(f"missing {', '.join(missing)} in cn_tushare: run china-tushare --step reference first")
+        raise cd.Stop(f"missing {', '.join(missing)} in cn_tushare: run bronze-cn-tushare --step reference first")
     cal, idx, w, sw, names = (pd.read_parquet(p) for p in need)
     codes = sorted(w.con_code.unique())  # every stock ever in CSI 300 or 500
     d = daily("daily", ["close", "amount"], codes)
@@ -336,6 +353,23 @@ def build() -> str:
     tmp = o / "meta.json.tmp"
     tmp.write_text(json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(o / "meta.json")
+    from . import etl_manifest as em
+
+    asof = os.environ.get("CN_ASOF", "").strip() or f"{me[-1]:%Y-%m-%d}"
+    em.write_manifest(
+        cd.DATA,
+        dataset="cn-factors",
+        layer="silver",
+        asof=asof,
+        source="cn_tushare/{daily,adj_factor,daily_basic,*_vip,index_daily,index_weight,sw_members,namechange}",
+        artifacts=[{"path": o / "values.parquet", "rows": len(out)}, {"path": o / "meta.json"}, {"path": o / "catalogue.json"}],
+        checks={
+            "has_rows": len(out) > 0,
+            "all_factors_present": set(FACTORS) <= set(out.columns),
+            "safe_mix_coverage": cover.get("All", 0.0) >= 0.8 if len(codes) >= 100 else cover.get("All", 0.0) > 0.0,
+        },
+        meta={"version": VERSION, "month_ends": len(me), "last": f"{me[-1]:%Y-%m-%d}", "reports_to": f"{rep.Q[-1]:%Y-%m-%d}"},
+    )
     weak = [k for k, c in cover.items() if c < .8]
     return (f"{VERSION}: {len(me)} month ends {me[0]:%Y-%m} to {me[-1]:%Y-%m-%d}, {int(out.member.sum())} member-months, "
             f"{int(out.safe.sum())} safe; reports to {rep.Q[-1]:%Y-%m-%d}" + (f"; below 80% of safe members: {', '.join(weak)}" if weak else ""))

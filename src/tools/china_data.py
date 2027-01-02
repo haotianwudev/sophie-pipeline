@@ -46,7 +46,10 @@ STATE = ROOT / "data" / "china_data"
 UA = {"User-Agent": "Mozilla/5.0"}
 EASTMONEY = "https://datacenter-web.eastmoney.com/api/data/v1/get?"
 XUNXIAOTONG_URL = "https://xunxiaotong.cn/data"
-INDEXES = ("000300.SH", "000905.SH")  # CSI 300 and CSI 500: the members the China factors are built for
+INDEXES = ("000300.SH", "000905.SH", "000852.SH")  # CSI 300, CSI 500, CSI 1000
+INDEX_START = {"000300.SH": 2005, "000905.SH": 2005, "000852.SH": 2014}  # CSI 1000 launched 2014-10
+HK_DAILY_PAUSE = 62.0  # Tushare caps hk_daily at 1 call/minute (error 40203)
+_LAST_HK_DAILY_CALL = 0.0
 XUNXIAOTONG_PAUSE = 3.3  # <=18 req/min (standard card cap: 20 req/min)
 XUNXIAOTONG_NET_WAITS = (5, 15, 30, 60, 120)  # a failed connection is tried again after these waits, then the step stops (never endlessly)
 XUNXIAOTONG_TIMEOUT = (15, 300)  # seconds to connect (a TLS handshake there hangs now and then), and to wait for an answer: the relay queues requests
@@ -739,14 +742,25 @@ def fresh_values(day: str, today: pd.Timestamp | None = None) -> str:
 
 # ---- XunXiaoTong (default China A-share Tushare relay) ------------------------------------------------------------
 
+PAGE_CAPS = {"cashflow_vip": 6400}  # Tushare silently caps cashflow_vip at 6,400 rows/call (24 quarters truncated before fix)
+MAX_PAGES = 20
+
+
 def ts_all(api_name: str, fields: str = "", **params) -> pd.DataFrame:
     """`ts` for an answer that may be cut at the endpoint's cap for one call: Tushare stops at a round number of rows
-    without saying so (`balancesheet_vip` at 7,000 on a quarter of about 8,650, seen 2026-12-31). A page with a round
-    count of at least 1,000 rows is followed by the next one (`offset`) until a page comes back short; any other answer
-    costs no extra call."""
+    without saying so (`balancesheet_vip` at 7,000 on a quarter of about 8,650, `cashflow_vip` at 6,400 on 24 quarters
+    seen 2027-01-01). Paginates with `offset` when a page hits `PAGE_CAPS[api_name]` or a round multiple of 1,000."""
+    cap = PAGE_CAPS.get(api_name)
     pages = [ts(api_name, fields=fields, **params)]
-    while len(pages[-1]) >= 1000 and len(pages[-1]) % 1000 == 0:
-        pages.append(ts(api_name, fields=fields, offset=sum(map(len, pages)), **params))
+    for _ in range(MAX_PAGES - 1):
+        n = len(pages[-1])
+        hit_cap = (cap is not None and n == cap) or (n >= 1000 and n % 1000 == 0)
+        if not hit_cap:
+            break
+        nxt = ts(api_name, fields=fields, offset=sum(map(len, pages)), **params)
+        if nxt.empty:
+            break
+        pages.append(nxt)
     if len(pages) == 1:
         return pages[0]
     return pd.concat([x for x in pages if len(x)], ignore_index=True)
@@ -838,25 +852,35 @@ def tushare_sw_index() -> str:
 
 
 def tushare_vip_statements(now: pd.Timestamp | None = None) -> str:
-    """Quarterly full-market VIP financial tables (listed + delisted, with ann_date / f_ann_date) via XunXiaoTong."""
+    """Quarterly full-market VIP financial tables (listed + delisted, with ann_date / f_ann_date) via XunXiaoTong.
+
+    Automatically re-fetches and supersedes any existing file whose row count matches a known silent page cap
+    (e.g. `cashflow_vip` at 6,400 rows before pagination was fixed).
+    """
     now = (now or pd.Timestamp.today()).normalize()
     start = os.environ.get("CN_TUSHARE_VIP_START", "2010-12-31")
     apis = ("income_vip", "balancesheet_vip", "cashflow_vip", "fina_indicator_vip", "forecast_vip")
-    saved = 0
+    saved, healed = 0, 0
     for q in pd.date_range(start, now, freq="QE"):
         if now < deadline(q):
             continue
         period = f"{q:%Y%m%d}"
         for api in apis:
             f = DATA / "cn_tushare" / api / f"{period}.parquet"
+            cap = PAGE_CAPS.get(api)
             if f.exists():
+                if cap is not None and len(pd.read_parquet(f, columns=["ts_code"])) == cap:
+                    df = ts_all(api, period=period)
+                    if len(df) > cap:
+                        replace(df, f)
+                        healed += 1
                 continue
             df = ts_all(api, period=period)
             if df.empty:
                 continue
             save_new(df, f)
             saved += 1
-    return f"{saved} new quarterly VIP files in cn_tushare"
+    return f"{saved} new quarterly VIP files in cn_tushare" + (f" ({healed} truncated files healed)" if healed else "")
 
 
 def _tushare_by_param_date(api_name: str, folder: str, date_param: str, min_rows: int = 1) -> str:
@@ -897,15 +921,15 @@ def tushare_cb_market() -> str:
 
 
 def tushare_reference(today: pd.Timestamp | None = None) -> str:
-    """The small whole-market tables the factor job (china-factors) reads, replaced each run, about 60 calls: the SSE
-    calendar to the end of the year (so a month end is known on its day), CSI 300 and 500 closes, their members month by
-    month (`index_weight`), Shenwan 2021 sector membership with its dates, and every company name with its dates (ST)."""
+    """The small whole-market tables the factor and Silver jobs read, replaced each run, about 65 calls: the SSE
+    calendar to the end of the year (so a month end is known on its day), CSI 300, 500 and 1000 closes, their members
+    month by month (`index_weight`), Shenwan 2021 sector membership with its dates, and every company name with its dates (ST)."""
     today = (today or pd.Timestamp.today()).normalize()
     end, out = f"{today:%Y%m%d}", DATA / "cn_tushare"
     cal = ts("trade_cal", exchange="SSE", start_date="20040101", end_date=f"{today.year}1231", fields="cal_date,is_open")
     idx = pd.concat([ts_all("index_daily", ts_code=c, start_date="20040101", end_date=end) for c in INDEXES], ignore_index=True)
     w = pd.concat([ts_all("index_weight", index_code=c, start_date=f"{y}0101", end_date=f"{y}1231")
-                   for c in INDEXES for y in range(2005, today.year + 1)], ignore_index=True)
+                   for c in INDEXES for y in range(INDEX_START.get(c, 2005), today.year + 1)], ignore_index=True)
     sw = pd.concat([ts_all("index_member_all", is_new=x) for x in ("Y", "N")], ignore_index=True)
     names = ts_all("namechange", fields="ts_code,name,start_date,end_date,ann_date,change_reason")
     for df, f, least in ((cal, "trade_cal", 5000), (idx, "index_daily", 8000), (w, "index_weight", 100000), (sw, "sw_members", 5000), (names, "namechange", 10000)):
@@ -915,6 +939,161 @@ def tushare_reference(today: pd.Timestamp | None = None) -> str:
         replace(df, out / f"{f}.parquet")
     return (f"calendar {len(cal)} days, index closes {len(idx)}, index members {len(w)} rows to {w.trade_date.max()}, "
             f"Shenwan members {len(sw)}, name changes {len(names)}")
+
+
+# ---- Bronze additions (HK daily, SAFE FX, daily manifest) & Silver builders ------------------------------------------
+
+def _env_asof() -> str:
+    """Explicit `--asof` date from CN_ASOF, else empty string."""
+    return os.environ.get("CN_ASOF", "").strip()
+
+
+def tushare_hk_tradecal(today: pd.Timestamp | None = None) -> str:
+    """HKEX trading calendar through the end of the year (`cn_tushare/hk_tradecal.parquet`)."""
+    today = (today or pd.Timestamp.today()).normalize()
+    cal = ts("hk_tradecal", start_date="20100101", end_date=f"{today.year}1231", fields="cal_date,is_open,pretrade_date")
+    if len(cal) < 1000:
+        raise Stop(f"hk_tradecal: only {len(cal)} rows; nothing replaced")
+    replace(cal, DATA / "cn_tushare" / "hk_tradecal.parquet")
+    return f"HK calendar {len(cal)} days"
+
+
+def tushare_hk_daily() -> str:
+    """Incremental HK daily bars via Tushare `hk_daily` (1 call/day covers all ~2,021 HK stocks; capped at 1 call/min)."""
+    global _LAST_HK_DAILY_CALL
+    from . import etl_manifest as em
+
+    out_dir = DATA / "cn_tushare" / "hk_daily"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    asof = _env_asof()
+    end_ymd = (asof or pd.Timestamp.today().strftime("%Y-%m-%d")).replace("-", "")
+    start_ymd = os.environ.get("CN_TUSHARE_HK_START", "20261228").replace("-", "")
+    cal_path = DATA / "cn_tushare" / "hk_tradecal.parquet"
+    if not cal_path.is_file():
+        tushare_hk_tradecal()
+    cal = pd.read_parquet(cal_path)
+    dates = sorted(cal.loc[(cal["is_open"].astype(int) == 1) & (cal["cal_date"].astype(str) >= start_ymd) & (cal["cal_date"].astype(str) <= end_ymd), "cal_date"].astype(str).unique().tolist())
+    todo = [d for d in dates if not (out_dir / f"{d}.parquet").exists()]
+    limit = int(os.environ.get("CN_TUSHARE_DAYS") or 0)
+    if limit > 0:
+        todo = todo[-limit:]
+    saved = 0
+    for d in todo:
+        if _LAST_HK_DAILY_CALL > 0:
+            gap = HK_DAILY_PAUSE - (time.monotonic() - _LAST_HK_DAILY_CALL)
+            if gap > 0:
+                time.sleep(gap)
+        _LAST_HK_DAILY_CALL = time.monotonic()
+        df = ts("hk_daily", trade_date=d)
+        if len(df) < 1000:
+            raise Stop(f"hk_daily {d}: only {len(df)} rows (< 1000), not saved")
+        if df.duplicated("ts_code").any():
+            raise Stop(f"hk_daily {d}: duplicate ts_code rows, not saved")
+        if not (df["trade_date"].astype(str) == d).all():
+            raise Stop(f"hk_daily {d}: trade_date mismatch, not saved")
+        save_new(df, out_dir / f"{d}.parquet")
+        saved += 1
+    if asof and dates:
+        latest = dates[-1]
+        latest_f = out_dir / f"{latest}.parquet"
+        if not latest_f.is_file():
+            raise Stop(f"hk_daily missing {latest_f}")
+        df_l = pd.read_parquet(latest_f, columns=["ts_code"])
+        em.write_manifest(
+            DATA,
+            dataset="cn-hk-daily",
+            layer="bronze",
+            asof=asof,
+            source="xunxiaotong-tushare:hk_daily",
+            artifacts=[{"path": latest_f, "rows": len(df_l)}],
+            checks={"min_rows": len(df_l) >= 1000, "no_dupes": not df_l.duplicated("ts_code").any()},
+            meta={"hk_target": f"{latest[:4]}-{latest[4:6]}-{latest[6:8]}"},
+        )
+    return f"{saved} new HK days of {len(todo)} missing in cn_tushare/hk_daily"
+
+
+def fresh_fx() -> str:
+    """SAFE central parity FX rates (`cn_paper/fx.parquet`): the one feed Tushare lacks. Validates & emits Bronze manifest."""
+    from . import etl_manifest as em
+
+    rates = ak("fx_central_parity_safe").astype(str)
+    if rates.empty or "港元" not in rates.columns or "日期" not in rates.columns:
+        raise Stop("fx_central_parity_safe returned empty or unexpected columns: nothing saved")
+    hkd = pd.to_numeric(rates["港元"], errors="coerce").dropna()
+    latest = str(rates["日期"].max())[:10]
+    asof = _env_asof() or latest
+    fresh_ok = True
+    if _env_asof():
+        fresh_ok = latest >= f"{pd.Timestamp(asof) - pd.Timedelta(days=5):%Y-%m-%d}"
+    checks = {"min_rows": len(rates) >= 1000, "positive_hkd": bool(len(hkd) and (hkd > 0).all()), "fresh": fresh_ok}
+    if not all(checks.values()):
+        raise Stop(f"cn-fx ({asof}) failed DQ checks: {checks} (rows={len(rates)}, latest={latest})")
+    dest = DATA / "cn_paper" / "fx.parquet"
+    _write(rates, dest)
+    em.write_manifest(
+        DATA,
+        dataset="cn-fx",
+        layer="bronze",
+        asof=asof,
+        source="akshare:fx_central_parity_safe",
+        artifacts=[{"path": dest, "rows": len(rates)}],
+        checks=checks,
+        meta={"latest_date": latest},
+    )
+    return f"{len(rates)} days of SAFE rates (to {latest})"
+
+
+def tushare_daily_manifest() -> str:
+    """Validate Bronze A-share daily files for `CN_ASOF` (or latest `daily/` file) and emit `_ready/cn-daily/<asof>.json`."""
+    from . import china_silver as cs
+    from . import etl_manifest as em
+
+    asof = _env_asof() or cs.latest_open_day(DATA)
+    ymd = asof.replace("-", "")
+    arts = []
+    checks: dict[str, bool] = {}
+    for folder in ("daily", "adj_factor", "daily_basic"):
+        f = DATA / "cn_tushare" / folder / f"{ymd}.parquet"
+        if not f.is_file():
+            raise Stop(f"missing {f}: run china-tushare first")
+        df = pd.read_parquet(f, columns=["ts_code"])
+        checks[f"{folder}_min_rows"] = len(df) >= 5000
+        checks[f"{folder}_no_dupes"] = not df.duplicated("ts_code").any()
+        arts.append({"path": f, "rows": len(df)})
+    em.write_manifest(DATA, dataset="cn-daily", layer="bronze", asof=asof, source="xunxiaotong-tushare", artifacts=arts, checks=checks)
+    return f"cn-daily manifest ready for {asof}"
+
+
+def silver_qlib() -> str:
+    from . import china_silver as cs
+
+    asof = _env_asof() or cs.latest_open_day(DATA)
+    rel = cs.build_qlib(DATA, asof)
+    return f"cn-qlib built to {asof} ({rel['days']} days, {rel['stocks_on_asof']} stocks, members {rel['members']})"
+
+
+def silver_sectors() -> str:
+    from . import china_silver as cs
+
+    asof = _env_asof() or cs.latest_open_day(DATA)
+    r = cs.build_sectors(DATA, asof)
+    return f"cn-sectors built for {asof} ({r['rows']} rows, {r['l1_sectors']} L1 sectors)"
+
+
+def silver_hk() -> str:
+    from . import china_silver as cs
+
+    asof = _env_asof() or cs.latest_open_day(DATA)
+    r = cs.merge_hk_prices(DATA, asof)
+    return f"cn-hk merged for {asof} ({r['fresh_active']}/{r['active_total']} active pairs reach {r['hk_target']})"
+
+
+def silver_values() -> str:
+    from . import china_silver as cs
+
+    asof = _env_asof() or cs.latest_open_day(DATA)
+    r = cs.extract_values(DATA, asof)
+    return f"cn-values {'reused' if r['reused'] else 'saved'} for {asof} ({r['rows']} stocks)"
 
 
 def tushare_top_list() -> str:
@@ -975,9 +1154,12 @@ class Step:
     replaces: bool  # False: only adds files that are missing
 
 
-# In the order to run them on an empty disk: china-hk needs the owners from china-market.
+# Canonical job naming: <layer>-<market>-<name>
+#   bronze-cn-* : raw external ingestion (immutable files + Bronze _ready/ manifest)
+#   silver-cn-* : zero-network validated serving tables (atomic swap + Silver _ready/ manifest)
+#   legacy-cn-* : deprecated akshare/Eastmoney/GitHub jobs kept for historical base / non-Tushare leftovers only
 JOBS: dict[str, list[Step]] = {
-    "china-tushare": [
+    "bronze-cn-tushare": [
         Step("stock-basic", tushare_stock_basic, "cn_tushare/stock_basic.parquet", True),
         Step("reference", tushare_reference, "cn_tushare/index_weight.parquet", True),
         Step("daily-basic", tushare_daily_basic, "cn_tushare/daily_basic", False),
@@ -987,7 +1169,7 @@ JOBS: dict[str, list[Step]] = {
         Step("margin-detail", tushare_margin_detail, "cn_tushare/margin_detail", False),
         Step("sw-index", tushare_sw_index, "cn_tushare/sw_daily", False),
     ],
-    "china-tushare-factors": [
+    "bronze-cn-tushare-ext": [
         Step("vip-statements", tushare_vip_statements, "cn_tushare/fina_indicator_vip", False),
         Step("report-rc", tushare_report_rc, "cn_tushare/report_rc", False),
         Step("share-float", tushare_share_float, "cn_tushare/share_float", False),
@@ -997,38 +1179,71 @@ JOBS: dict[str, list[Step]] = {
         Step("cyq-perf", tushare_cyq_perf, "cn_tushare/cyq_perf", False),
         Step("stk-nineturn", tushare_stk_nineturn, "cn_tushare/stk_nineturn", False),
     ],
-    "china-factors": [
+    "bronze-cn-hk": [
+        Step("hk-cal", tushare_hk_tradecal, "cn_tushare/hk_tradecal.parquet", True),
+        Step("hk-daily", tushare_hk_daily, "cn_tushare/hk_daily", False),
+    ],
+    "bronze-cn-fx": [
+        Step("fx", fresh_fx, "cn_paper/fx.parquet", True),
+    ],
+    "silver-cn-market": [
+        Step("daily-manifest", tushare_daily_manifest, "_ready/cn-daily", True),
+        Step("qlib", silver_qlib, "cn_paper/qlib", True),
+        Step("sectors", silver_sectors, "cn_paper/sectors.parquet", True),
+        Step("hk", silver_hk, "cn_paper/h_price", True),
+        Step("values", silver_values, "cn_paper/values", False),
+    ],
+    "silver-cn-factors": [
         Step("zoo-v1", factors_zoo_v1, "cn_factors/zoo_v1_ts/values.parquet", True),
     ],
-    "china-market": [
+    "legacy-cn-market": [
         Step("fx", fx, "cn_flows/fx.parquet", True),
         Step("sectors", sectors, "cn_sectors", True),
         Step("owner", owner, "cn_investors/owner.parquet", True),
         Step("investors", investors, "cn_investors", True),
     ],
-    "china-hk": [
+    "legacy-cn-hk": [
         Step("hk-prices", hk_prices, "cn_flows/h_price", False),
         Step("hk-match", hk_match, "cn_flows/ah_match.parquet", False),
         Step("hk-dividends", hk_dividends, "cn_flows/h_dividend", False),
     ],
-    "china-flows": [
+    "legacy-cn-flows": [
         Step("company-news", company_news, "cn_flows", False),
         Step("etf-shares", etf_shares, "cn_flows/etf_shanghai", False),
         Step("state-holders", state_holders, "cn_flows/state_holders", False),
     ],
-    "china-reports": [
+    "legacy-cn-reports": [
         Step("statements", statements, "cn_statements", False),
         Step("report-dates", report_dates, "cn_statements/dates", False),
         Step("audit", audit, "cn_statements/audit_opinion.parquet", True),
         Step("fill", fill, "cn_statements", True),
         Step("dividends", dividends, "cn_flows/a_dividend.parquet", True),
     ],
-    "china-fresh": [
+    "legacy-cn-fresh": [
         Step("prices", fresh_prices, "cn_paper/qlib", True),
         Step("hk", fresh_hk, "cn_paper/h_price", True),
         Step("other", fresh_other, "cn_paper", True),
     ],
 }
+
+# Zero-downtime aliases so in-flight backfills/scripts calling the old names keep working until migrated.
+LEGACY_ALIASES: dict[str, str] = {
+    "china-tushare": "bronze-cn-tushare",
+    "china-tushare-factors": "bronze-cn-tushare-ext",
+    "china-tushare-hk": "bronze-cn-hk",
+    "china-fx": "bronze-cn-fx",
+    "china-silver": "silver-cn-market",
+    "china-factors": "silver-cn-factors",
+    "china-market": "legacy-cn-market",
+    "china-hk": "legacy-cn-hk",
+    "china-flows": "legacy-cn-flows",
+    "china-reports": "legacy-cn-reports",
+    "china-fresh": "legacy-cn-fresh",
+}
+
+
+def resolve_job(name: str) -> str:
+    return LEGACY_ALIASES.get(name, name)
 
 
 @contextmanager
@@ -1079,8 +1294,9 @@ def run_steps(name: str, steps: list[Step]) -> dict:
 
 def plan(name: str) -> str:
     """What a run would do, without asking any site or writing anything."""
+    canonical = resolve_job(name)
     lines = [f"{name}, in this order (data folder {DATA}):"]
-    for s in JOBS[name]:
+    for s in JOBS[canonical]:
         p = DATA / s.writes
         there = f"last written {datetime.fromtimestamp(p.stat().st_mtime):%Y-%m-%d %H:%M}" if p.exists() else "not there yet"
         what = "replaces files" if s.replaces else "adds only what is missing"
