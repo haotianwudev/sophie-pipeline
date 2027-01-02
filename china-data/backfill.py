@@ -99,6 +99,8 @@ def desk_busy(minutes: float, now: dt.datetime | None = None) -> str | None:
     except sqlite3.Error:
         return None
     soon = now + dt.timedelta(minutes=minutes + 60)
+    if ahead := scheduled_soon(soon, now):
+        return ahead
     for r in rows:
         if r["status"] == "running":
             return f"{r['job']} is running for {r['asof']}"
@@ -111,6 +113,26 @@ def desk_busy(minutes: float, now: dt.datetime | None = None) -> str | None:
         up = reason.removeprefix("waiting for ").split(" ")[0]
         if not reason.startswith("waiting for ") or newest.get((up, r["asof"])) in ("ok", "running"):
             return f"{r['job']} is about to start for {r['asof']}"
+    return ""
+
+
+def scheduled_soon(soon: dt.datetime, now: dt.datetime, home: Path | None = None) -> str:
+    """A scheduled desk job that takes the China lock and comes due before `soon`: the desk adds its day only when it is
+    due, so the record alone cannot show it, and a chunk started before would hold the lock it needs (three Saturday
+    legacy jobs failed that way on 2027-01-02). "" when none, or when the desk's jobs cannot be read."""
+    if str(REPO) not in sys.path:
+        sys.path.insert(0, str(REPO))
+    try:
+        from jobdesk import calendars, spec
+
+        jobs = spec.load(home or DESK_DB.parents[1])
+    except Exception:  # noqa: BLE001 - no schedule to read: the record check still holds
+        return ""
+    for job in jobs.values():
+        if job.scheduled and "china-data" in job.locks and not job.hold:
+            found = calendars.next_fire(job, now)
+            if found and found[0] <= soon:
+                return f"{job.name} is due at {found[0].astimezone():%H:%M}"
     return ""
 
 

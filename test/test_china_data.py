@@ -543,3 +543,24 @@ def test_a_day_step_with_asof_fails_until_that_day_is_published(monkeypatch):
     assert "1 new days" in cd.tushare_daily_prices() and "1 new days" in cd.tushare_daily_basic()
     monkeypatch.delenv("CN_ASOF")
     cd.tushare_daily_basic()   # without --asof (the backfill) a missing day is never an error
+
+
+def test_the_backfill_keeps_clear_of_a_scheduled_china_job_before_it_is_due(tmp_path):
+    """The desk adds a day only when it comes due: the backfill must read the schedule too, or a chunk started just
+    before holds the China lock the job needs."""
+    import datetime as dt
+    import importlib.util
+    import json
+
+    spec_ = importlib.util.spec_from_file_location("backfill", REPO / "china-data" / "backfill.py")
+    bf = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(bf)
+    (tmp_path / "jobs").mkdir()
+    (tmp_path / "jobs" / "jobs.json").write_text(json.dumps({"jobs": {
+        "legacy-cn-x": {"run": ["x"], "cwd": str(tmp_path), "on": "sat", "at": "07:00", "tz": "America/New_York", "locks": ["china-data"]},
+        "other": {"run": ["y"], "cwd": str(tmp_path), "on": "sat", "at": "06:00", "tz": "America/New_York"}}}), encoding="utf-8")
+    now = dt.datetime(2027, 1, 2, 11, 0, tzinfo=dt.timezone.utc)   # Saturday 06:00 New York
+    assert bf.scheduled_soon(now + dt.timedelta(minutes=98), now, tmp_path) == "legacy-cn-x is due at " + \
+        dt.datetime(2027, 1, 2, 12, 0, tzinfo=dt.timezone.utc).astimezone().strftime("%H:%M")
+    assert bf.scheduled_soon(now + dt.timedelta(minutes=30), now, tmp_path) == ""   # not before the chunk ends
+    assert bf.scheduled_soon(now, now, tmp_path / "nowhere") == ""
