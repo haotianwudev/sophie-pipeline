@@ -26,9 +26,11 @@ def insert_evaluation(json_path: str, eval_date: str = None):
       reasoning, outlook,
       key_indicators, risks,
       best_asset, recommended_sectors,
-      gemini_research_summary
+      gemini_research_summary,
+      phase_probabilities, monitoring_triggers, sector_rationale
     ) VALUES (
-      %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s::jsonb, %s
+      %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s::jsonb, %s,
+      %s::jsonb, %s::jsonb, %s::jsonb
     )
     ON CONFLICT (biz_date) DO UPDATE SET
       final_phase              = EXCLUDED.final_phase,
@@ -40,9 +42,16 @@ def insert_evaluation(json_path: str, eval_date: str = None):
       risks                    = EXCLUDED.risks,
       best_asset               = EXCLUDED.best_asset,
       recommended_sectors      = EXCLUDED.recommended_sectors,
-      gemini_research_summary  = EXCLUDED.gemini_research_summary;
+      gemini_research_summary  = EXCLUDED.gemini_research_summary,
+      phase_probabilities      = EXCLUDED.phase_probabilities,
+      monitoring_triggers      = EXCLUDED.monitoring_triggers,
+      sector_rationale         = EXCLUDED.sector_rationale;
     """
-    
+
+    def opt_jsonb(key: str):
+        val = data.get(key)
+        return json.dumps(val) if val is not None else None
+
     cur.execute(query, (
         eval_date,
         data.get("final_phase"),
@@ -54,7 +63,10 @@ def insert_evaluation(json_path: str, eval_date: str = None):
         json.dumps(data.get("risks", [])),
         data.get("best_asset"),
         json.dumps(data.get("recommended_sectors", [])),
-        data.get("gemini_research_summary")
+        data.get("gemini_research_summary"),
+        opt_jsonb("phase_probabilities"),
+        opt_jsonb("monitoring_triggers"),
+        opt_jsonb("sector_rationale"),
     ))
     
     conn.commit()

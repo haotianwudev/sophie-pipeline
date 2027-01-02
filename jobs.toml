@@ -25,22 +25,24 @@ desk = "spx-chain-sync"
 takes = "30 s"
 timeout = 900
 
-[jobs.weekly-upload]
-about = "free-ticker uploads (AAPL, MSFT, NVDA: facts, prices, news, metrics, insider trades, line items), their analyses, the investment clock and quant trending"
+[jobs.stock-analysis-weekly-upload]
+about = "Stock Analysis Weekly Upload: free-ticker uploads (AAPL, MSFT, NVDA: facts, prices, news, metrics, insider trades, line items), their analyses (Vercel DeepSeek), and quant trending"
 run = ["src/run_uploads_tickers_free.py"]
 writes = "postgres"
-overwrites = "Postgres tables company_facts, prices, company_news, financial_metrics, insider_trades, line_items, the analysis tables, investment_clock_data, quant_trending_items"
+overwrites = "Postgres tables company_facts, prices, company_news, financial_metrics, insider_trades, line_items, the analysis tables, quant_trending_items"
 log = "scheduler.log"
-desk = "weekly-upload"
+desk = "stock-analysis-weekly-upload"
 takes = "40 min"
 timeout = 7200
 
 [jobs.investment-clock]
-about = "FRED data through the HP filter into investment_clock_data, then a new Gemini Deep Research prompt"
-run = ["investment-clock/run.py"]
+about = "full weekly Investment Clock: FRED ETL + prompt, then headless SOPHIE (Vercel DeepSeek) delegates deep research & JSON evaluation to Antigravity (agy Gemini Neon), validated and upserted to Postgres"
+run = ["investment-clock/analyze.py", "--with-etl"]
 writes = "postgres"
-overwrites = "Postgres table investment_clock_data (upsert) and a prompt file in investment-clock/prompts/"
-takes = "2 min"
+overwrites = "Postgres tables investment_clock_data and investment_clock_evaluation (upsert, all 14 columns), plus YYYY-MM-DD.md, brief_YYYY-MM-DD.md, Result-YYYY-MM-DD.md, and eval_YYYY-MM-DD.json in investment-clock/prompts/"
+desk = "investment-clock"
+takes = "10 min"
+timeout = 2400
 
 [jobs.quant-trending]
 about = "the quant trending items (papers, repos, posts) into quant_trending_items"

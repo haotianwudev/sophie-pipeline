@@ -17,49 +17,39 @@ then uses a human-in-the-loop workflow with Gemini Deep Research + Claude analys
 
 ---
 
-## Weekly Workflow
+## Weekly Workflow (Automated)
 
-### Step 1 — Fetch data + generate prompt (combined)
+Scheduled as the standalone **`investment-clock`** job on the SOPHIE job desk (every Friday at 19:00):
 
 ```bash
 cd F:/workspace/sophie-pipeline
+.venv/Scripts/python.exe investment-clock/analyze.py --with-etl --date YYYY-MM-DD
+```
+
+Pipeline stages:
+1. **FRED ETL + prompt generation** (`src/agents/investment_clock.py` + `generate_prompt.py`): upserts `investment_clock_data` and writes `investment-clock/prompts/YYYY-MM-DD.md`.
+2. **Research brief** (`analyze.py`): queries `investment_clock_data`, 24-month trajectory, and prior 3 evaluations from Postgres, and writes `investment-clock/prompts/brief_YYYY-MM-DD.md`.
+3. **Delegation through SOPHIE -> Antigravity (`agy`)**: runs headless `sophie` (`vercel/deepseek/deepseek-v4.1-flash`, `--no-plugins --auto-approve`) which calls `agy --model gemini-4-neon-high --mode accept-edits --add-dir F:/workspace/sophie-pipeline` to perform live web research and write `Result-YYYY-MM-DD.md` and `eval_YYYY-MM-DD.json`, then checks both files.
+4. **Validation + DB upsert** (`analyze.py` + `insert_evaluation.py`): strictly validates all 13 JSON fields (including `phase_probabilities`, `monitoring_triggers`, and `sector_rationale` with bare ETF tickers) and upserts all 14 columns into `investment_clock_evaluation`.
+
+Requires `FRED_API_KEY` and `DATABASE_URL` in `sophie-pipeline/.env`, `VERCEL_AI_GATEWAY_API_KEY` in `~/sophie-code-cache/.env` (loaded automatically by the job desk and `sophie`), and `agy` signed in on this machine.
+
+### Manual Commands
+
+```bash
+# Dry run (checks DB context, prompt, sophie/agy paths, writes brief only with --write-brief or prints plan)
+.venv/Scripts/python.exe investment-clock/analyze.py --date YYYY-MM-DD --dry-run
+
+# ETL + prompt only
 uv run python investment-clock/run.py
+
+# ETL + prompt + full automated research & evaluation
+uv run python investment-clock/run.py --analyze
 ```
 
-This does two things in one command:
-1. Fetches 5 FRED series, applies the Hodrick-Prescott filter, computes composite
-   Z-scores, determines the current phase and clock angle, and upserts all monthly
-   rows into `investment_clock_data`
-2. Reads the fresh data and generates the Gemini Deep Research prompt, saved to
-   `investment-clock/prompts/YYYY-MM-DD.md` and printed to the terminal
+### Legacy Manual Flow (Optional)
 
-Requires `FRED_API_KEY` in your `.env` file.
-
----
-
-### Step 2 — Run Gemini Deep Research
-
-Copy the full prompt from `investment-clock/prompts/YYYY-MM-DD.md` and paste it
-into [Gemini Deep Research](https://gemini.google.com).
-
-Save the response as a markdown file in `investment-clock/prompts/`, e.g.:
-
-```
-investment-clock/prompts/Result-2026-04-04.md
-```
-
----
-
-### Step 3 — Analyze and save evaluation
-
-In Claude Code, run:
-
-```
-/investment-clock-analyze F:/workspace/sophie-pipeline/investment-clock/prompts/Result-YYYY-MM-DD.md
-```
-
-Claude reads the Gemini paper + DB data + prior evaluations, produces a final
-structured judgment, and saves it to `investment_clock_evaluation`.
+Copy `investment-clock/prompts/YYYY-MM-DD.md` into Gemini Deep Research, save `Result-YYYY-MM-DD.md`, and run `/investment-clock-analyze` or `insert_evaluation.py`.
 
 ---
 
@@ -68,11 +58,15 @@ structured judgment, and saves it to `investment_clock_evaluation`.
 ```
 investment-clock/
 ├── README.md                        this file
-├── run.py                           weekly runner: ETL + prompt generation (one command)
-├── generate_prompt.py               prompt generation logic (imported by run.py)
+├── run.py                           ETL + prompt generator (optional --analyze / --date)
+├── generate_prompt.py               prompt generation logic (imported by run.py / analyze.py)
+├── analyze.py                       full automated runner: brief -> sophie (Vercel DeepSeek) -> agy (Gemini Neon) -> validate -> DB
+├── insert_evaluation.py             upserts all 14 columns into investment_clock_evaluation
 └── prompts/
-    ├── YYYY-MM-DD.md                generated research prompt (input to Gemini)
-    └── Result-YYYY-MM-DD.md         Gemini Deep Research output (input to Claude)
+    ├── YYYY-MM-DD.md                generated quantitative prompt
+    ├── brief_YYYY-MM-DD.md          self-contained brief handed to agy
+    ├── Result-YYYY-MM-DD.md         deep research paper written by agy
+    └── eval_YYYY-MM-DD.json         structured evaluation JSON written by agy and validated before upsert
 ```
 
 Related files elsewhere in the repo:

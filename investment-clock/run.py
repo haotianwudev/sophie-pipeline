@@ -29,6 +29,17 @@ save_and_print = _mod.save_and_print
 
 
 def main():
+    import argparse
+    import datetime
+
+    parser = argparse.ArgumentParser(description="Investment Clock ETL + prompt generator")
+    parser.add_argument("--date", default=None, help="As-of date YYYY-MM-DD for the prompt file (defaults to today)")
+    parser.add_argument("--analyze", action="store_true",
+                        help="Also run automated deep research, evaluation, and DB upsert via analyze.py")
+    args = parser.parse_args()
+    if args.date:
+        datetime.date.fromisoformat(args.date)
+
     print("=" * 60)
     print("STEP 1: Running FRED ETL + HP Filter")
     print("=" * 60)
@@ -36,15 +47,27 @@ def main():
 
     print()
     print("=" * 60)
-    print("STEP 2: Generating Gemini Deep Research Prompt")
+    print("STEP 2: Generating Research Prompt")
     print("=" * 60)
-    prompt, today = generate_prompt()
+    prompt, today = generate_prompt(prompt_date=args.date)
     save_and_print(prompt, today)
 
+    if args.analyze:
+        print()
+        print("=" * 60)
+        print("STEP 3: Running Automated Research & Evaluation (Vercel DeepSeek)")
+        print("=" * 60)
+        _analyze_spec = importlib.util.spec_from_file_location(
+            "analyze",
+            pathlib.Path(__file__).parent / "analyze.py",
+        )
+        _analyze_mod = importlib.util.module_from_spec(_analyze_spec)
+        _analyze_spec.loader.exec_module(_analyze_mod)
+        sys.exit(_analyze_mod.run_analysis(biz_date=today))
+
     print()
-    print("Next step: paste the prompt into Gemini Deep Research,")
-    print(f"then save the result to investment-clock/prompts/Result-{today}.md")
-    print(f"and run: /investment-clock-analyze F:/workspace/sophie-pipeline/investment-clock/prompts/Result-{today}.md")
+    print("Next step (automated): python investment-clock/analyze.py --date " + today)
+    print(f"Outputs: investment-clock/prompts/Result-{today}.md and eval_{today}.json")
 
 
 if __name__ == "__main__":

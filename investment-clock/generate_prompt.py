@@ -18,7 +18,7 @@ CLOCK_CYCLE = ["Reflation", "Recovery", "Overheat", "Stagflation"]
 PROMPTS_DIR = pathlib.Path(__file__).parent / "prompts"
 
 
-def generate_prompt() -> str:
+def generate_prompt(prompt_date: str | None = None) -> tuple[str, str]:
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
 
@@ -93,7 +93,7 @@ def generate_prompt() -> str:
 
     cur.close(); conn.close()
 
-    today       = datetime.date.today().strftime("%Y-%m-%d")
+    today       = prompt_date or datetime.date.today().strftime("%Y-%m-%d")
     biz_date    = latest["biz_date"]
     growth_z    = float(latest["growth_z"])
     inflation_z = float(latest["inflation_z"])
@@ -251,7 +251,7 @@ Cite specific sources (Fed statements, BLS/BEA releases, ISM PMI, earnings data,
     return prompt, today
 
 
-def save_and_print(prompt: str, today: str):
+def save_and_print(prompt: str, today: str) -> pathlib.Path:
     PROMPTS_DIR.mkdir(exist_ok=True)
     output_file = PROMPTS_DIR / f"{today}.md"
     output_file.write_text(prompt, encoding="utf-8")
@@ -260,8 +260,16 @@ def save_and_print(prompt: str, today: str):
     # Use UTF-8 encoding for stdout to handle Unicode characters on Windows
     sys.stdout.reconfigure(encoding='utf-8') if hasattr(sys.stdout, 'reconfigure') else None
     print(prompt)
+    return output_file
 
 
 if __name__ == "__main__":
-    prompt, today = generate_prompt()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Generate Investment Clock research prompt")
+    parser.add_argument("--date", default=None, help="Prompt date YYYY-MM-DD (defaults to today)")
+    args = parser.parse_args()
+    if args.date:
+        datetime.date.fromisoformat(args.date)
+    prompt, today = generate_prompt(prompt_date=args.date)
     save_and_print(prompt, today)

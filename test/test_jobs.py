@@ -20,12 +20,13 @@ def _jobs_module():
 def test_every_job_loads_and_its_dry_run_is_real():
     jobs = _jobs_module()
     js = jobs.load(ROOT)
-    assert {"spx-chain-sync", "weekly-upload", "vol-regime", "spx-snapshot"} <= set(js)
+    assert {"spx-chain-sync", "stock-analysis-weekly-upload", "investment-clock", "vol-regime", "spx-snapshot"} <= set(js)
     for j in js.values():
         assert j.about and j.overwrites, j.name
         if j.dry_run:
             assert j.dry_run[0] == j.run[0] and "--dry-run" in (ROOT / j.run[0]).read_text(encoding="utf-8"), j.name
         if j.status:
             assert j.writes == "local" or j.status, j.name
-    assert js["weekly-upload"].writes == "postgres" and js["weekly-upload"].desk == "weekly-upload"
+    assert js["stock-analysis-weekly-upload"].writes == "postgres" and js["stock-analysis-weekly-upload"].desk == "stock-analysis-weekly-upload"
+    assert js["investment-clock"].writes == "postgres" and js["investment-clock"].desk == "investment-clock"
     assert js["spx-snapshot"].writes == "cloud"

@@ -59,7 +59,6 @@ def main():
         [sys.executable, "src/upload/raw_data_table_uploader.py", "--tickers", tickers_str, "--table", "line_items"],
         [sys.executable, "src/upload/analysis_table_uploader.py", "--tickers", tickers_str],
         [sys.executable, "src/upload/sophie_analysis_table_uploader.py", "--tickers", tickers_str],
-        [sys.executable, "investment-clock/run.py"],
         [sys.executable, "quant-trending/run.py"],
     ]
 
@@ -67,7 +66,7 @@ def main():
         logger.info(f"Running job {i}/{len(commands)}")
         run_command(cmd, logger)
 
-    logger.info("All free tickers uploads + investment clock + quant trending completed successfully!")
+    logger.info("All free tickers uploads + quant trending completed successfully!")
 
 if __name__ == "__main__":
     main()

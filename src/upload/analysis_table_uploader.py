@@ -49,8 +49,8 @@ load_dotenv()
 init(autoreset=True)
 
 # Hardcoded parameters
-MODEL_NAME = "deepseek-r1:14b" #"qwen3:8b"
-MODEL_PROVIDER = ModelProvider.OLLAMA.value
+MODEL_NAME = "deepseek/deepseek-v4.1-flash"
+MODEL_PROVIDER = ModelProvider.VERCEL.value
 INITIAL_CASH = 100000.0
 MARGIN_REQUIREMENT = 0.0
 SHOW_AGENT_GRAPH = True

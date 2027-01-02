@@ -18,6 +18,7 @@ class ModelProvider(str, Enum):
     GROQ = "Groq"
     OPENAI = "OpenAI"
     OLLAMA = "Ollama"
+    VERCEL = "Vercel"
 
 
 
@@ -180,6 +181,11 @@ AVAILABLE_MODELS = [
         model_name="deepseek-chat",
         provider=ModelProvider.DEEPSEEK
     ),
+    LLMModel(
+        display_name="[vercel] deepseek-v4.1-flash",
+        model_name="deepseek/deepseek-v4.1-flash",
+        provider=ModelProvider.VERCEL
+    ),
 ]
 
 # Define Ollama models separately
@@ -296,6 +302,20 @@ def get_model(model_name: str, model_provider: ModelProvider, **kwargs) -> ChatO
             print(f"API Key Error: Please make sure GOOGLE_API_KEY is set in your .env file.")
             raise ValueError("Google API key not found.  Please make sure GOOGLE_API_KEY is set in your .env file.")
         return ChatGoogleGenerativeAI(model=model_name, api_key=api_key, **kwargs)
+    elif model_provider == ModelProvider.VERCEL:
+        api_key = (
+            os.getenv("VERCEL_AI_GATEWAY_API_KEY")
+            or os.getenv("AI_GATEWAY_API_KEY")
+            or os.getenv("VERCEL_OIDC_TOKEN")
+        )
+        if not api_key:
+            print("API Key Error: Please make sure VERCEL_AI_GATEWAY_API_KEY is set in your .env file.")
+            raise ValueError(
+                "Vercel AI Gateway API key not found. Please make sure VERCEL_AI_GATEWAY_API_KEY "
+                "(or AI_GATEWAY_API_KEY) is set in your .env file."
+            )
+        base_url = os.getenv("VERCEL_AI_GATEWAY_BASE_URL", "https://ai-gateway.vercel.sh/v1")
+        return ChatOpenAI(model=model_name, base_url=base_url, api_key=api_key, **kwargs)
     elif model_provider == ModelProvider.OLLAMA:
         # For Ollama, we use a base URL instead of an API key
         # Check if OLLAMA_HOST is set (for Docker on macOS)
