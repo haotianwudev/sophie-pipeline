@@ -14,7 +14,7 @@ uv add <pkg> / uv lock --upgrade-package <pkg>   # dependencies: always through 
 
 - sophie-code (SOPHIE) is an editable path dependency (`../sophie-code`); `sophie-data.cmd` starts SOPHIE in this
   environment, with the Sophie data plugin (`sophie_agent/deep/plugin.py`).
-- SOPHIE's job desk (`spx-chain-sync`, `stock-analysis-weekly-upload`, `investment-clock`, `china-weekly`, `china-month-end`; Windows tasks until 2027-01-01) runs `.venv\Scripts\python.exe` directly.
+- SOPHIE's job desk runs `.venv\Scripts\python.exe` directly (Windows tasks until 2027-01-01). Desk jobs are named `<layer>-<market>-<name>`: `seed-` (backfills, only when asked), `bronze-` (downloads), `silver-` (built tables, no network), `strat-` (paper records, never trades), `site-` (publishes to the Sophie website), `legacy-` (old feeds still read). E.g. `bronze-us-spx-chain`, `strat-us-spx-forward`, `strat-us-13f`, `site-us-investment-clock`, `site-us-stock-analysis`, and the China chain in `docs/china-data.md`. A `jobs.toml` entry's `desk =` names its desk job.
   The upload runner starts each step with the same interpreter (`sys.executable`).
 - Cloud images (`Dockerfile`, `services/*/`) install from their own `requirements.txt`; uv does not change them.
 - `numpy<2` and the other caps carried over from Poetry. `polygon-api-client` caps `certifi`, which keeps

@@ -27,6 +27,6 @@ def test_every_job_loads_and_its_dry_run_is_real():
             assert j.dry_run[0] == j.run[0] and "--dry-run" in (ROOT / j.run[0]).read_text(encoding="utf-8"), j.name
         if j.status:
             assert j.writes == "local" or j.status, j.name
-    assert js["stock-analysis-weekly-upload"].writes == "postgres" and js["stock-analysis-weekly-upload"].desk == "stock-analysis-weekly-upload"
-    assert js["investment-clock"].writes == "postgres" and js["investment-clock"].desk == "investment-clock"
+    assert js["stock-analysis-weekly-upload"].writes == "postgres" and js["stock-analysis-weekly-upload"].desk == "site-us-stock-analysis"
+    assert js["investment-clock"].writes == "postgres" and js["investment-clock"].desk == "site-us-investment-clock"
     assert js["spx-snapshot"].writes == "cloud"

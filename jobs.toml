@@ -21,7 +21,7 @@ writes = "local"
 overwrites = "the local SPX chain archive data/spx_chain_unified (new or changed days only, MD5-verified, atomic)"
 status = "data/spx_chain_sync/sync_status.json"
 log = "data/spx_chain_sync/scheduler.log"
-desk = "spx-chain-sync"
+desk = "bronze-us-spx-chain"
 takes = "30 s"
 timeout = 900
 
@@ -31,7 +31,7 @@ run = ["src/run_uploads_tickers_free.py"]
 writes = "postgres"
 overwrites = "Postgres tables company_facts, prices, company_news, financial_metrics, insider_trades, line_items, the analysis tables, quant_trending_items"
 log = "scheduler.log"
-desk = "stock-analysis-weekly-upload"
+desk = "site-us-stock-analysis"
 takes = "40 min"
 timeout = 7200
 
@@ -40,7 +40,7 @@ about = "full weekly Investment Clock: FRED ETL + prompt, then headless SOPHIE (
 run = ["investment-clock/analyze.py", "--with-etl"]
 writes = "postgres"
 overwrites = "Postgres tables investment_clock_data and investment_clock_evaluation (upsert, all 14 columns), plus YYYY-MM-DD.md, brief_YYYY-MM-DD.md, Result-YYYY-MM-DD.md, and eval_YYYY-MM-DD.json in investment-clock/prompts/"
-desk = "investment-clock"
+desk = "site-us-investment-clock"
 takes = "10 min"
 timeout = 2400
 
