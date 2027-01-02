@@ -87,11 +87,11 @@ def desk_busy(minutes: float, now: dt.datetime | None = None) -> str | None:
         db = sqlite3.connect(f"file:{DESK_DB.as_posix()}?mode=ro", uri=True, timeout=10)
         db.row_factory = sqlite3.Row
         rows = [dict(r) for r in db.execute(
-            "SELECT * FROM due WHERE (job LIKE 'china-%' OR job LIKE 'bronze-cn-%' OR job LIKE 'silver-cn-%' OR job LIKE 'strat-cn-%')"
+            "SELECT * FROM due WHERE (job LIKE 'china-%' OR job LIKE 'bronze-cn-%' OR job LIKE 'silver-cn-%' OR job LIKE 'strat-cn-%' OR job LIKE 'legacy-cn-%')"
             " AND status IN ('waiting', 'running') ORDER BY id"
         )]
         newest = {(r["job"], r["asof"]): r["status"] for r in db.execute(
-            "SELECT job, asof, status FROM due WHERE (job LIKE 'china-%' OR job LIKE 'bronze-cn-%' OR job LIKE 'silver-cn-%' OR job LIKE 'strat-cn-%')"
+            "SELECT job, asof, status FROM due WHERE (job LIKE 'china-%' OR job LIKE 'bronze-cn-%' OR job LIKE 'silver-cn-%' OR job LIKE 'strat-cn-%' OR job LIKE 'legacy-cn-%')"
             " ORDER BY id"
         )}
         db.close()

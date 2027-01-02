@@ -8,7 +8,7 @@ A-share and Hong Kong data for research and live paper records. Code: `src/tools
 - **`silver-cn-*`** — zero-network conformed, validated serving tables (atomic swap + fail-closed DQ gates + Silver `_ready/` manifests).
 - **`strat-cn-*`** — Gold strategy / paper-record jobs (on the job desk `jobs.json`; read Silver only, verify `_ready/` manifests, zero downloads).
 - **`seed-cn-*`** — unscheduled one-time backfill jobs (on the job desk; never placed in `after`).
-- **`legacy-cn-*`** — deprecated akshare / Eastmoney / GitHub feeds kept only for historical base files and non-Tushare leftovers (`state-holders`). Do not schedule duplicated Tushare feeds.
+- **`legacy-cn-*`** — deprecated akshare / Eastmoney / GitHub feeds kept only for historical base files and non-Tushare leftovers (`state-holders`). Do not schedule duplicated Tushare feeds. Still scheduled weekly (Sat) because a live job reads them and nothing replaces them yet: `legacy-cn-hk` (the A/H pair list read by `silver-cn-market`'s HK merge, and HK dividends read by `strat-cn-ah-gap`) and `legacy-cn-reports` (`cn_statements`, read by `strat-cn-zoo`). Retire each one only after its readers move to Tushare.
 
 Old CLI names (`china-tushare`, `china-tushare-factors`, `china-tushare-hk`, `china-fx`, `china-silver`, `china-factors`, `china-market`, `china-hk`, `china-flows`, `china-reports`, `china-fresh`) continue to resolve via `LEGACY_ALIASES` in `src/tools/china_data.py` so in-flight backfills keep running without interruption.
 
@@ -63,7 +63,7 @@ Strategy scripts (`monthly.py`, `lottery_record.py`, `sct_record.py`) verify ups
 ## Backfill vs periodic updates
 
 - **Seed (`china-data/backfill.py`):** unscheduled, resumable chunked download (never placed in `after`). Yields automatically to scheduled desk jobs via `wait_for_desk()` and shares the cross-process relay guard (`src/tools/relay_guard.py`, `<= 18 req/min` total across all processes).
-- **Periodic:** scheduled `bronze-cn-*` jobs run the exact same idempotent writers with `--newest 30` (or `CN_TUSHARE_HK_START`), followed by zero-network `silver-cn-*`, followed by `strat-cn-*` (same `asof`).
+- **Periodic:** scheduled `bronze-cn-*` jobs run the exact same idempotent writers with `--newest 10` (or `CN_TUSHARE_HK_START`), followed by zero-network `silver-cn-*`, followed by `strat-cn-*` (same `asof`). The daily `bronze-cn-tushare-prices` / `-basic` jobs pass `--asof {date}`: Tushare answers a day it has not published yet with no rows, so without it the step would exit 0 and the desk would record the day as done; with it the step exits 1 until that day's file is saved, and the desk retries (`_need_asof`).
 
 ## Rules
 

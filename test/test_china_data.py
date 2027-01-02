@@ -526,3 +526,20 @@ def test_the_relay_is_one_call_at_a_time_for_every_program(tmp_path, monkeypatch
     with pytest.raises(cd.Stop, match="held the XunXiaoTong relay"):
         cd.ts("daily")
     holder.wait(10)
+
+
+def test_a_day_step_with_asof_fails_until_that_day_is_published(monkeypatch):
+    """Tushare answers a day it has not published with no rows: with --asof the step must fail so the desk retries."""
+    monkeypatch.setattr(cd, "_ts_trade_dates", lambda *a, **k: ["20261230", "20261231"])
+    published = {"20261230"}
+    monkeypatch.setattr(cd, "ts_all", lambda api, fields="", trade_date="": pd.DataFrame(
+        {"ts_code": [f"{i:06d}.SZ" for i in range(200)] if trade_date in published else []}))
+    monkeypatch.setenv("CN_ASOF", "2026-12-31")
+    with pytest.raises(cd.Stop, match="2026-12-31"):
+        cd.tushare_daily_prices()
+    with pytest.raises(cd.Stop, match="daily_basic"):
+        cd.tushare_daily_basic()
+    published.add("20261231")
+    assert "1 new days" in cd.tushare_daily_prices() and "1 new days" in cd.tushare_daily_basic()
+    monkeypatch.delenv("CN_ASOF")
+    cd.tushare_daily_basic()   # without --asof (the backfill) a missing day is never an error

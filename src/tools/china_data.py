@@ -820,8 +820,23 @@ def _tushare_by_date(api_name: str, folder: str, fields: str = "", min_rows: int
     return f"{saved} new days of {len(todo)} missing in cn_tushare/{folder}" + (f" ({len(empty)} sparse/empty skipped)" if empty else "")
 
 
+def _need_asof(*folders: str) -> None:
+    """With `--asof` (CN_ASOF), a day step is not done until that day's file is there: Tushare answers a day it has not
+    published yet with no rows, which `_tushare_by_date` skips without failing, so the job desk would record the day as
+    done and never try again (the old `china-fresh --through`)."""
+    asof = _env_asof()
+    if not asof:
+        return
+    ymd = asof.replace("-", "")
+    missing = [f for f in folders if not (DATA / "cn_tushare" / f / f"{ymd}.parquet").exists()]
+    if missing:
+        raise Stop(f"no {', '.join(missing)} for {asof} yet (not published, or not a trading day): run again later")
+
+
 def tushare_daily_basic() -> str:
-    return _tushare_by_date("daily_basic", "daily_basic")
+    r = _tushare_by_date("daily_basic", "daily_basic")
+    _need_asof("daily_basic")
+    return r
 
 
 def tushare_stk_limit() -> str:
@@ -834,6 +849,7 @@ def tushare_stk_limit() -> str:
 def tushare_daily_prices() -> str:
     r1 = _tushare_by_date("daily", "daily")
     r2 = _tushare_by_date("adj_factor", "adj_factor")
+    _need_asof("daily", "adj_factor")
     return f"{r1}; {r2}"
 
 
