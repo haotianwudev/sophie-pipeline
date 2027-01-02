@@ -1006,9 +1006,9 @@ def tushare_hk_daily() -> str:
             # Measured 2027-01-01: after a saved day, asking again 62, 90, 150 and 240 s later was refused each time,
             # while calls ~17 min apart worked, so the relay's "1 a minute" is far looser and quick retries may keep
             # it shut. Stop at once, keeping the days saved so far; the desk job runs every trading day (one call)
-            # and tries again after 15 minutes.
+            # and tries again later (every 2 h).
             if "40203" in str(e):
-                raise Stop(f"hk_daily {d}: refused by the relay's rate cap (40203) after {saved} new days; try again in 15 minutes") from None
+                raise Stop(f"hk_daily {d}: refused by the relay's rate cap (40203) after {saved} new days; the desk tries again later") from None
             raise
         if len(df) < 1000:
             raise Stop(f"hk_daily {d}: only {len(df)} rows (< 1000), not saved")
