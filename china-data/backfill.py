@@ -34,21 +34,21 @@ DESK_DB = Path.home() / "sophie-code-cache" / "jobs" / "jobs.sqlite"  # SOPHIE's
 SECS_PER_CALL = 4.0  # 3.3 s pacing plus the answer
 RECENT_DAYS = 60     # the first pass: this many of the newest missing days of every chunked feed
 
-FROM_2005 = {"CN_TUSHARE_START": "20050101"}
+FROM_2005 = {"CN_TUSHARE_START": "20050101"}  # only the prices: nothing else needs history before 2015 (the user's call, 2027-01-01)
 # (job, step, settings, days a chunk: 0 = one run, calls a day for the time estimate)
 PLAN = [
     ("bronze-cn-tushare", "stock-basic", {}, 0, 3),
     ("bronze-cn-tushare-ext", "vip-statements", {"CN_TUSHARE_VIP_START": "2004-03-31"}, 0, 600),
     ("bronze-cn-tushare-ext", "cyq-perf", {}, 500, 1),   # short (from 2018) and new: before the long price history
     ("bronze-cn-tushare", "daily-prices", FROM_2005, 250, 2),
-    ("bronze-cn-tushare", "daily-basic", FROM_2005, 500, 1),  # with the two above: all that silver-cn-factors needs
-    ("bronze-cn-tushare", "sw-index", FROM_2005, 250, 2),
+    ("bronze-cn-tushare", "daily-basic", {}, 500, 1),  # with the two above: all that silver-cn-factors needs (from 2015)
     ("bronze-cn-tushare", "stk-limit", {}, 500, 1),
     ("bronze-cn-tushare", "margin-detail", {}, 500, 1),
     ("bronze-cn-tushare-ext", "report-rc", {}, 500, 1),
     ("bronze-cn-tushare-ext", "share-float", {}, 500, 1),
     ("bronze-cn-tushare-ext", "cb-market", {}, 500, 1),
     ("bronze-cn-tushare-ext", "top-list", {}, 500, 1),
+    ("bronze-cn-tushare", "sw-index", {}, 250, 2),  # last: two calls a day, the largest (the user's call, 2027-01-01: from 2015, not 2005)
     # Tushare's pre-built chart signals, the cheapest and most new first: cyq_perf is 3.9 s a day and only from
     # 2018-01-02 (2.4 h in all), stk_nineturn 5.2 s a day (7.7 h), and stk_factor_pro ~40 s a day because the relay
     # builds all 261 columns per answer (15 days a chunk is ~10 min under the lock; ~59 h for 5,343 days).
