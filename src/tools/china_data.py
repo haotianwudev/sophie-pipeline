@@ -49,7 +49,6 @@ XUNXIAOTONG_URL = "https://xunxiaotong.cn/data"
 INDEXES = ("000300.SH", "000905.SH", "000852.SH")  # CSI 300, CSI 500, CSI 1000
 INDEX_START = {"000300.SH": 2005, "000905.SH": 2005, "000852.SH": 2014}  # CSI 1000 launched 2014-10
 HK_DAILY_PAUSE = 75.0  # Tushare caps hk_daily at "1 call/minute" (error 40203); 62 s was still refused
-HK_DAILY_RETRY_WAITS = (90.0, 150.0, 240.0)  # after a 40203: wait this long and ask again
 _LAST_HK_DAILY_CALL = 0.0
 XUNXIAOTONG_PAUSE = 3.3  # <=18 req/min (standard card cap: 20 req/min)
 XUNXIAOTONG_NET_WAITS = (5, 15, 30, 60, 120)  # a failed connection is tried again after these waits, then the step stops (never endlessly)
@@ -1001,19 +1000,16 @@ def tushare_hk_daily() -> str:
             if gap > 0:
                 time.sleep(gap)
         _LAST_HK_DAILY_CALL = time.monotonic()
-        for wait in (*HK_DAILY_RETRY_WAITS, None):
-            try:
-                df = ts("hk_daily", trade_date=d)
-                break
-            except Stop as e:
-                # Measured 2027-01-01: a second call 62 s after the first is still refused (40203), so the relay's
-                # "1 a minute" window is longer than a minute. Wait longer each time instead of failing the step into
-                # the desk's hour-long retry; a few days a month is all this job ever asks for.
-                if "40203" not in str(e) or wait is None:
-                    raise
-                say(f"hk_daily {d}: refused by the once-a-minute cap; waiting {wait:.0f} s")
-                time.sleep(wait)
-                _LAST_HK_DAILY_CALL = time.monotonic()
+        try:
+            df = ts("hk_daily", trade_date=d)
+        except Stop as e:
+            # Measured 2027-01-01: after a saved day, asking again 62, 90, 150 and 240 s later was refused each time,
+            # while calls ~17 min apart worked, so the relay's "1 a minute" is far looser and quick retries may keep
+            # it shut. Stop at once, keeping the days saved so far; the desk job runs every trading day (one call)
+            # and tries again after 15 minutes.
+            if "40203" in str(e):
+                raise Stop(f"hk_daily {d}: refused by the relay's rate cap (40203) after {saved} new days; try again in 15 minutes") from None
+            raise
         if len(df) < 1000:
             raise Stop(f"hk_daily {d}: only {len(df)} rows (< 1000), not saved")
         if df.duplicated("ts_code").any():

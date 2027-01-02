@@ -225,28 +225,23 @@ def test_bronze_hk_and_fx_emit_manifests(monkeypatch):
     assert json.loads(em.manifest_path(cd.DATA, "cn-fx", "2026-12-31").read_text())["source"] == "akshare:fx_central_parity_safe"
 
 
-def test_hk_daily_waits_longer_after_each_refusal(monkeypatch):
-    """A 40203 waits and asks again, each wait longer; after the last wait a refusal still fails the step."""
+def test_hk_daily_stops_at_once_on_the_rate_cap_and_keeps_what_it_saved(monkeypatch):
+    """A 40203 is not asked again at once (quick retries stay refused): the step fails, the days before it stay saved."""
     monkeypatch.setattr(cd, "_LAST_HK_DAILY_CALL", 0.0)
     monkeypatch.setenv("CN_ASOF", "2026-12-31")
-    monkeypatch.setenv("CN_TUSHARE_HK_START", "20261231")
-    slept = []
-    monkeypatch.setattr(cd.time, "sleep", slept.append)
+    monkeypatch.setenv("CN_TUSHARE_HK_START", "20261230")
+    monkeypatch.setattr(cd.time, "sleep", lambda s: None)
     (cd.DATA / "cn_tushare").mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"cal_date": ["20261230", "20261231"], "is_open": 1}).to_parquet(cd.DATA / "cn_tushare" / "hk_tradecal.parquet")
     calls = []
 
     def fake_ts(api_name, fields="", **params):
         calls.append(params["trade_date"])
-        if len(calls) == 1:
+        if len(calls) > 1:
             raise cd.Stop("XunXiaoTong hk_daily error 40203: 频率超限(1次/分钟)")
         return pd.DataFrame({"ts_code": [f"{i:05d}.HK" for i in range(1200)], "trade_date": [params["trade_date"]] * 1200, "close": 1.0})
 
     monkeypatch.setattr(cd, "ts", fake_ts)
-    assert "1 new HK days" in cd.tushare_hk_daily()
-    assert calls == ["20261231", "20261231"] and slept == [cd.HK_DAILY_RETRY_WAITS[0]]
-    monkeypatch.setattr(cd, "ts", lambda *a, **k: (_ for _ in ()).throw(cd.Stop("XunXiaoTong hk_daily error 40203: again")))
-    (cd.DATA / "cn_tushare" / "hk_daily" / "20261231.parquet").unlink()
-    with pytest.raises(cd.Stop, match="40203"):
-        cd.tushare_hk_daily()   # refused after every wait: the step fails and the desk retries later
-    assert slept[-3:] == list(cd.HK_DAILY_RETRY_WAITS)
+    with pytest.raises(cd.Stop, match="after 1 new days"):
+        cd.tushare_hk_daily()
+    assert calls == ["20261230", "20261231"] and (cd.DATA / "cn_tushare" / "hk_daily" / "20261230.parquet").exists()
