@@ -473,3 +473,31 @@ def test_a_trading_day_job_is_not_due_on_a_holiday(home, tmp_path):
     now = at("2026-12-30T12:00")
     assert {r["name"]: r for r in report.day(home, "2027-01-01", now)["jobs"]}["close"]["reason"] == "not a day for it"   # New Year
     assert {r["name"]: r for r in report.day(home, "2026-12-31", now)["jobs"]}["close"]["status"] == "planned"
+
+
+def test_a_job_with_a_deadline_alerts_only_when_its_day_is_late(home):
+    """With due_by, a final failure is recorded at once but alerted only at the deadline, once; a retry that
+    repairs it before then sends nothing."""
+    f = desk_with(home, prices=dict(on="daily", at="18:00", due_by="+1440"), quick=dict(on="daily", at="18:00", due_by="+1440", retries=1, retry_wait=60))
+    f.to("2026-12-30T18:00")
+    for run in [r for c, r in f.started]:
+        f.end("failed", "exit 1", run=run)
+    assert f.status("prices") == [("2026-12-30", "failed")] and f.said == []
+    f.to("2026-12-30T19:00")
+    f.end()   # quick's retry works: never alerted
+    f.to("2026-12-31T17:59")
+    assert f.said == []
+    f.to("2026-12-31T18:01")
+    assert len(f.said) == 1 and f.said[0].startswith("LATE prices for 2026-12-30") and "failed (exit 1)" in f.said[0]
+    f.to("2026-12-31T19:00")
+    assert len(f.said) == 1
+
+
+def test_a_missed_day_of_a_job_with_a_deadline_alerts_at_the_deadline(home):
+    f = desk_with(home, never=dict(on="daily", at="18:00", catch_up="none", due_by="+1440"))
+    f.open()
+    f.desk.step()
+    f.to("2027-01-02T09:00")
+    assert [s for _, s in f.status("never")] == ["missed"] * 3 and f.said == []
+    f.to("2027-01-02T18:01")
+    assert len(f.said) == 1 and "LATE never for 2027-01-01" in f.said[0] and "missed" in f.said[0]

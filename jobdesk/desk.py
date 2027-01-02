@@ -195,9 +195,11 @@ class Desk:
                     add_due(db, name, day, fire, "schedule", "held", "the job is on hold", ended=now)
                     event(db, now, name, "held", f"{day}: not run, the job is on hold")
                 elif (late and job.catch_up == "none") or (job.catch_up != "all" and i < len(found) - 1):
-                    add_due(db, name, day, fire, "schedule", "missed", "the desk was not running", ended=now)
+                    last = i == len(found) - 1
+                    due = calendars.deadline(job, fire, calendars.zone(job)) if last else None
+                    add_due(db, name, day, fire, "schedule", "missed", "the desk was not running", deadline=due, ended=now)
                     event(db, now, name, "missed", f"{day}: not run, the desk was not running")
-                    if i == len(found) - 1:
+                    if last and due is None:   # a job with a deadline alerts through it (_late), not at once
                         self._alert(db, None, name, f"MISSED {name} for {day}: the desk was not running when it was due")
                 else:
                     self._add(db, job, day, fire, "catch-up" if late else "schedule", now, calendars.zone(job))
@@ -301,6 +303,9 @@ class Desk:
             put(db, "due", r["due"], status="waiting", next_try=stamp(again), reason=f"{detail}; try {r['attempts'] + 1} of {job.retries + 1} follows")
             return
         put(db, "due", r["due"], status=result, reason=detail, ended=stamp(now))
+        row = db.execute("SELECT deadline FROM due WHERE id = ?", (r["due"],)).fetchone()
+        if result == "failed" and row and row["deadline"] and moment(row["deadline"]) > now:
+            return   # it has a deadline: the alert comes then, if the day is still not done (_late)
         if result == "failed":
             tries = f", {r['attempts']} tries" if r["attempts"] > 1 else ""
             held = [j.name for j in self.jobs.values() if name in j.after]
@@ -310,9 +315,13 @@ class Desk:
             self._alert(db, r["due"], name, f"DONE {name} for {day}, after the earlier alert")
 
     def _late(self, db, now: datetime) -> None:
-        for d in map(dict, db.execute("SELECT * FROM due WHERE status IN ('waiting', 'running') AND late = 0 AND deadline < ?", (stamp(now),)).fetchall()):
+        """A day not done by its deadline: one alert. A day that failed or was missed before it waits for the deadline too,
+        so a job with `due_by` alerts only when its day is late (the user's call, 2027-01-01)."""
+        for d in map(dict, db.execute("SELECT * FROM due WHERE late = 0 AND deadline < ? AND (status IN ('waiting', 'running') OR "
+                                      "(status IN ('failed', 'missed') AND alerted = 0))", (stamp(now),)).fetchall()):
             put(db, "due", d["id"], late=1)
-            state = "still running" if d["status"] == "running" else d["reason"] or "not started"
+            state = {"running": "still running", "failed": f"failed ({d['reason']})", "missed": "missed: the desk was not running"}.get(
+                d["status"], d["reason"] or "not started")
             self._alert(db, d["id"], d["job"], f"LATE {d['job']} for {d['asof']}: not done by its deadline, {state}")
 
     # ---- alerts ----------------------------------------------------------------------------------------------
